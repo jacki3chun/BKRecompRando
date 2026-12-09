@@ -28,6 +28,8 @@ static char pending_password[128];
 // Index of the next received item to apply, for the game file in items_handled_game.
 static s32 items_handled_game = -1;
 static u32 items_handled = 0;
+// Set when a game file loads: the items it hasn't applied yet arrive together.
+static bool items_catching_up = FALSE;
 
 static void copy_str(char* dst, const char* src, u32 size) {
     u32 i = 0;
@@ -202,12 +204,25 @@ static void update_received_items(void) {
         rando_items_recount(items_handled);
         rando_resync_saved_checks();
         rando_moves_reset_taught();
+        items_catching_up = TRUE;
     }
 
     size = rando_get_items_size();
     if (items_handled >= size) {
+        items_catching_up = FALSE;
         return;
     }
+
+    // A batch at file load gets one summary instead of a notification per item.
+    if (items_catching_up && size - items_handled > 1) {
+        notify_count_message("Received ", size - items_handled, " items");
+    } else {
+        u32 i;
+        for (i = items_handled; i < size; i++) {
+            notify_item_received(i);
+        }
+    }
+    items_catching_up = FALSE;
 
     while (items_handled < size) {
         rando_give_item(rando_get_item(items_handled));
@@ -228,6 +243,7 @@ RECOMP_HOOK("gameFile_clear") void on_game_file_erased(s32 game) {
 // mainLoop runs once per frame, so hooking it gives the mod a per-frame update.
 RECOMP_HOOK("mainLoop") void rando_on_frame(void) {
     update_connection();
+    notify_update();
     rando_suppress_update();
 
     // Back at file select another file (or a new game on the same slot) may be started next.

@@ -17,19 +17,19 @@ void rando_resync_saved_checks(void) {
 
     for (id = 1; id < JIGGY_ID_END; id++) {
         if (jiggyscore_isCollected(id)) {
-            rando_send_location(AP_LOC_JIGGY(id));
+            rando_check(AP_LOC_JIGGY(id));
             sent++;
         }
     }
     for (id = 1; id < HONEYCOMB_ID_END; id++) {
         if (honeycombscore_get(id)) {
-            rando_send_location(AP_LOC_HONEYCOMB(id));
+            rando_check(AP_LOC_HONEYCOMB(id));
             sent++;
         }
     }
     for (id = 1; id < MUMBO_TOKEN_ID_END; id++) {
         if (mumboscore_get(id)) {
-            rando_send_location(AP_LOC_MUMBO_TOKEN(id));
+            rando_check(AP_LOC_MUMBO_TOKEN(id));
             sent++;
         }
     }
@@ -65,7 +65,7 @@ void rando_flush_note_queue(void) {
         return;
     }
     for (i = 0; i < note_queue_count; i++) {
-        rando_send_location(note_queue[i]);
+        rando_check(note_queue[i]);
     }
     note_queue_count = 0;
 }

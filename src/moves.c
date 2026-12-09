@@ -3,9 +3,10 @@
 // location (0x04000000 | ability). What Banjo can actually do comes from the move items received.
 //
 // Movement code asks ability_hasLearned; Bottles, molehills, pads and shoes ask the
-// ability_isUnlocked wrapper. Both answer from received moves, except that in Spiral Mountain
-// ability_isUnlocked also counts taught moves, because the tutorials check the previous lesson
-// before teaching the next one.
+// ability_isUnlocked wrapper. Both answer from received moves, except that in Spiral Mountain and
+// at file select ability_isUnlocked also counts taught moves: the tutorials check the previous
+// lesson before teaching the next one, and file select starts a file in the Lair only once every
+// Spiral Mountain lesson is done.
 #include "apcommon.h"
 #include "recomputils.h"
 #include "prop.h"
@@ -72,7 +73,9 @@ RECOMP_PATCH int ability_isUnlocked(enum ability_e ability) {
     if ((s32)ability == molehill_lesson_ability) {
         return TRUE;
     }
-    if (ability_managed(ability) && map_get() == MAP_1_SM_SPIRAL_MOUNTAIN) {
+    // Spiral Mountain's tutorials, and file select's choice of starting in the Lair (it requires
+    // every Spiral Mountain lesson), go by what Bottles taught.
+    if (ability_managed(ability) && (map_get() == MAP_1_SM_SPIRAL_MOUNTAIN || map_get() == MAP_91_FILE_SELECT)) {
         return (((u32)ability_getAllLearned() | received_abilities) & (1u << ability)) != 0;
     }
     return ability_hasLearned(ability);
@@ -91,7 +94,7 @@ void rando_moves_update(void) {
     }
     for (ability = 0; ability < 32; ability++) {
         if (fresh & (1u << ability)) {
-            rando_send_location(AP_LOC_MOVE(ability));
+            rando_check(AP_LOC_MOVE(ability));
             // Moves already taught when the file loaded aren't a lesson in progress.
             if (!resync) {
                 advance_jump_tutorial(ability);
@@ -117,7 +120,7 @@ RECOMP_HOOK("chmole_learnAbility") void on_molehill_lesson(Actor* this) {
         return;
     }
     if (molehill_abilities[index] != ABILITY_13_1ST_NOTEDOOR) {
-        rando_send_location(AP_LOC_MOVE(molehill_abilities[index]));
+        rando_check(AP_LOC_MOVE(molehill_abilities[index]));
         ability_setLearned(molehill_abilities[index], TRUE);
         taught_sent |= 1u << molehill_abilities[index];
         molehill_lesson_ability = molehill_abilities[index];

@@ -8,7 +8,7 @@ RECOMP_HOOK("jiggyscore_setCollected") void on_jiggy_collected(s32 jiggy_id, s32
     if (!val || !rando_connected()) {
         return;
     }
-    rando_send_location(AP_LOC_JIGGY(jiggy_id));
+    rando_check(AP_LOC_JIGGY(jiggy_id));
     rando_suppress_next_gain(ITEM_26_JIGGY_TOTAL);
 }
 
@@ -17,7 +17,7 @@ RECOMP_HOOK("mumboscore_set") void on_mumbo_token_collected(s32 token_id, s32 va
     if (!val || !rando_connected()) {
         return;
     }
-    rando_send_location(AP_LOC_MUMBO_TOKEN(token_id));
+    rando_check(AP_LOC_MUMBO_TOKEN(token_id));
     rando_suppress_next_gain(ITEM_1C_MUMBO_TOKEN);
 }
 
@@ -26,7 +26,7 @@ RECOMP_HOOK("honeycombscore_set") void on_honeycomb_collected(s32 honeycomb_id, 
     if (!val || !rando_connected()) {
         return;
     }
-    rando_send_location(AP_LOC_HONEYCOMB(honeycomb_id));
+    rando_check(AP_LOC_HONEYCOMB(honeycomb_id));
     rando_suppress_next_gain(ITEM_13_EMPTY_HONEYCOMB);
 }
 
@@ -36,7 +36,7 @@ RECOMP_HOOK("__chJinjo_802CDBA8") void on_jinjo_collected(ActorMarker* marker, A
     if (!rando_connected()) {
         return;
     }
-    rando_send_location(AP_LOC_JINJO(level_get(), marker->id));
+    rando_check(AP_LOC_JINJO(level_get(), marker->id));
 }
 
 // Music note collected (patched by Banjo: Recompiled for note saving). Location IDs are 0x01,
@@ -50,5 +50,5 @@ RECOMP_HOOK("__baMarker_resolveMusicNoteCollision") void on_note_collected(Prop*
         return;
     }
     sum = prop->unk4[0] + prop->unk4[1] + prop->unk4[2];
-    rando_send_location(AP_LOC_NOTE(map_get(), sum));
+    rando_check(AP_LOC_NOTE(map_get(), sum));
 }

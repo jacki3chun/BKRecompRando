@@ -17,6 +17,15 @@ RECOMP_IMPORT(".", u32 rando_get_items_size(void));
 RECOMP_IMPORT(".", u32 rando_get_item(u32 items_i));
 RECOMP_IMPORT(".", void rando_send_location(u32 location_id));
 RECOMP_IMPORT(".", bool rando_location_is_checked(u32 location_id));
+RECOMP_IMPORT(".", bool rando_location_exists(u32 location_id));
+RECOMP_IMPORT(".", void rando_get_location_item_name(u32 location_id, char* out_str));
+RECOMP_IMPORT(".", void rando_get_location_item_player(u32 location_id, char* out_str));
+RECOMP_IMPORT(".", s32 rando_get_location_item_player_id(u32 location_id));
+RECOMP_IMPORT(".", u32 rando_get_own_slot_id(void));
+RECOMP_IMPORT(".", s32 rando_get_item_location(u32 items_i));
+RECOMP_IMPORT(".", u32 rando_get_sending_player(u32 items_i));
+RECOMP_IMPORT(".", void rando_get_item_name_from_id(u32 item_id, char* out_str));
+RECOMP_IMPORT(".", void rando_get_sending_player_name(u32 items_i, char* out_str));
 RECOMP_IMPORT(".", u32 rando_get_datastorage_u32_sync(const char* key));
 RECOMP_IMPORT(".", void rando_set_datastorage_u32_sync(const char* key, u32 value));
 RECOMP_IMPORT(".", void rando_complete_goal(void));
@@ -103,5 +112,13 @@ void rando_moves_receive(u32 ability);
 void rando_moves_clear_received(void);
 void rando_moves_reset_taught(void);
 void rando_moves_update(void);
+
+// notify.c
+void notify_update(void);
+void notify_message(const char* text);
+void notify_count_message(const char* prefix, u32 count, const char* suffix);
+void notify_item_received(u32 index);
+// Sends a check if it exists and isn't checked yet, and announces what it held.
+void rando_check(u32 location);
 
 #endif

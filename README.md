@@ -9,9 +9,10 @@ An [Archipelago](https://archipelago.gg) multiworld mod for [Banjo-Kazooie: Reco
 - A connection screen at startup (server, slot, password, or play offline). Each connection uses its own save file, `ap_<slot>_<seed>`, so normal saves are untouched.
 - Checks: Jiggies, Mumbo Tokens, Empty Honeycomb Pieces, Jinjos, Notes and Bottles' molehills.
 - Resending checks the save already has (collected offline or before a crash) when a file loads, and hidden saved notes when a map loads.
+- Notifications in the bottom-left corner for items received, checks found or sent, and a summary of items received while away.
 - Received items: Jiggies, Mumbo Tokens, Empty Honeycomb Pieces (health upgrades included), Notes (counted for note doors) and moves. Moves not received are locked even if Bottles taught them; molehills always give the short refresher dialog.
 
-Not yet: other items (refills, cauldrons, transformations), "Talon Trot Speed Only", notifications, the goal.
+Not yet: other items (refills, cauldrons, transformations), "Talon Trot Speed Only", item icons in notifications, the goal.
 
 ## Location IDs
 
