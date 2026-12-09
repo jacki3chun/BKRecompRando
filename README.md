@@ -1,8 +1,16 @@
 # BKRecompRando
 
-An [Archipelago](https://archipelago.gg) multiworld mod for [Banjo-Kazooie: Recompiled](https://github.com/BanjoRecomp/BanjoRecomp), built from [BKRecompModTemplate](https://github.com/BanjoRecomp/BKRecompModTemplate). It pairs with the Banjo-Kazooie apworld in [RecompRando/Archipelago-BK](https://github.com/RecompRando/Archipelago-BK).
+An [Archipelago](https://archipelago.gg) multiworld mod for [Banjo-Kazooie: Recompiled](https://github.com/BanjoRecomp/BanjoRecomp), built from [BKRecompModTemplate](https://github.com/BanjoRecomp/BKRecompModTemplate). It pairs with the Banjo-Kazooie apworld from [jacki3chun/Archipelago-BK](https://github.com/jacki3chun/Archipelago-BK/tree/gigarewrite) (branch `gigarewrite`, a fork of [RecompRando/Archipelago-BK](https://github.com/RecompRando/Archipelago-BK)).
 
-**Status: prototype.** Requires Banjo-Kazooie: Recompiled 1.0.1 or later (1.0.0 never runs mod UI callbacks).
+**Status: release candidate.** Requires Banjo-Kazooie: Recompiled 1.0.1 or later (1.0.0 never runs mod UI callbacks); tested on 1.0.2 for Windows.
+
+## Installing
+
+From the [latest release](https://github.com/jacki3chun/BKRecompRando/releases):
+
+1. Put `bk_recomp_rando.nrm` and `APCpp-Glue.dll` in the game's `mods` folder, and enable the mod in the game's Mods menu.
+2. Put `banjo_kazooie.apworld` in Archipelago's `custom_worlds` folder, then generate a seed with a Banjo-Kazooie YAML (the release has a template) as usual.
+3. Start the game: the connection screen asks for the server, slot name and password.
 
 ## What works
 
@@ -34,4 +42,8 @@ The top byte is the category; the rest comes from the game (bk-decomp `enums.h`)
 
 Needs clang 18.1.8 (19.1.0 and the LLVM 23 builds lack a working MIPS target), `make`, and `RecompModTool` from [N64Recomp](https://github.com/N64Recomp/N64Recomp/releases). Run `make`, then `RecompModTool mod.toml build`. On Windows, run `make` from PowerShell or cmd: the Makefile uses cmd syntax.
 
-The mod imports from `APCpp-Glue.dll`, built from [RecompRando/RecompRandoGlue](https://github.com/RecompRando/RecompRandoGlue); put it next to the `.nrm`. Its APCpp needs a fix to scout only the locations in the slot's seed (from the `Connected` packet): scouting every location in the data package makes the server reject the request when the apworld leaves locations out.
+The mod imports from `APCpp-Glue.dll`, built from [jacki3chun/RecompRandoGlue](https://github.com/jacki3chun/RecompRandoGlue/tree/bk-randomizer) (branch `bk-randomizer`, a fork of [RecompRando/RecompRandoGlue](https://github.com/RecompRando/RecompRandoGlue)); put it next to the `.nrm`. That branch uses [jacki3chun/APCpp](https://github.com/jacki3chun/APCpp/tree/scout-slot-locations) (branch `scout-slot-locations`, LGPL 2.1), with a fix to scout only the locations in the slot's seed (from the `Connected` packet): scouting every location in the data package makes the server reject the request when the apworld leaves locations out.
+
+## Licenses
+
+The mod is CC0 (from the template). `APCpp-Glue.dll` contains APCpp, licensed under the LGPL 2.1; its source, with our change, is at the link above.
