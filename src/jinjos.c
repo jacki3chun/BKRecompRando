@@ -1,4 +1,4 @@
-// Jinjosanity: Jinjos are items. Rescuing a Jinjo still sends its check, but a world's Jinjo
+// Jinjosanity: Jinjos are items. The Jinjo display shows the received ones. Rescuing a Jinjo still sends its check, but a world's Jinjo
 // Jiggy check is sent once all five of that world's Jinjo items have been received, and
 // rescuing the fifth Jinjo in the world doesn't spawn the Jiggy.
 #include "apcommon.h"
@@ -43,9 +43,19 @@ void rando_jinjos_receive(u32 id) {
 // Per frame while connected and in gameplay.
 void rando_jinjos_update(void) {
     s32 level;
+    s32 shown;
 
     if (!jinjosanity) {
         return;
+    }
+    // The Jinjo display (HUD and pause menu) is the current world's Jinjo bits: show the
+    // received ones.
+    level = level_get();
+    if (level > 0 && level < 16) {
+        shown = (s32)(received[level] & 0x1F);
+        if (item_getCount(ITEM_12_JINJOS) != shown) {
+            item_set(ITEM_12_JINJOS, shown);
+        }
     }
     for (level = 1; level < 16; level++) {
         if (received[level] == 0x1F && jinjo_jiggy[level] != 0) {
@@ -74,8 +84,12 @@ RECOMP_PATCH void __chJinjo_802CDBA8(ActorMarker* this, ActorMarker* other) {
             fileProgressFlag_set(FILEPROG_E_JINJO_TEXT, 1);
         }
         subaddie_set_state_with_direction(actorPtr, 6, 0.0f, -1);
-        if (item_adjustByDiffWithHud(ITEM_12_JINJOS, 1 << (this->id + 6)) == 0x1f && !(rando_connected() && jinjosanity))
-            localPtr->unk4 = 1;
+        // With Jinjosanity, rescuing only sends the check (checks.c): the Jinjo display follows
+        // received Jinjos, and the fifth rescue doesn't turn into the Jiggy.
+        if (!(rando_connected() && jinjosanity)) {
+            if (item_adjustByDiffWithHud(ITEM_12_JINJOS, 1 << (this->id + 6)) == 0x1f)
+                localPtr->unk4 = 1;
+        }
         actor_loopAnimation(actorPtr);
         this->collidable = FALSE;
     }
