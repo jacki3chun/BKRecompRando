@@ -117,6 +117,7 @@ void rando_moves_update(void);
 // notify.c
 void notify_update(void);
 void notify_message(const char* text);
+void notify_highlight(const char* prefix, const char* highlighted);
 void notify_count_message(const char* prefix, u32 count, const char* suffix);
 void notify_item_received(u32 index);
 // Sends a check if it exists and isn't checked yet, and announces what it held.
@@ -132,5 +133,14 @@ void rando_deathlink_update(void);
 void rando_goal_gruntilda_defeated(void);
 void rando_goal_jinjo_rescued(void);
 void rando_goal_update(void);
+u32 rando_slot_u32(const char* key, u32 fallback);
+u32 rando_jiggies_received(void);
+
+// lair.c
+void rando_lair_settings_load(void);
+bool rando_lair_is_open_item(u32 id);
+void rando_lair_clear_received(void);
+void rando_lair_receive(u32 id, bool announce);
+void rando_lair_update(void);
 
 #endif

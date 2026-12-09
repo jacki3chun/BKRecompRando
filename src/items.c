@@ -93,10 +93,13 @@ void rando_items_recount(u32 handled) {
     honeycombs_received = 0;
     notes_received = 0;
     rando_moves_clear_received();
+    rando_lair_clear_received();
     for (i = 0; i < handled; i++) {
         u32 id = rando_get_item(i);
         if (AP_ITEM_IS_MOVE(id)) {
             rando_moves_receive(id & 0xFF);
+        } else if (rando_lair_is_open_item(id)) {
+            rando_lair_receive(id, FALSE);
         } else if (is_honeycomb(id)) {
             honeycombs_received++;
         } else if (is_note(id)) {
@@ -155,6 +158,10 @@ void rando_give_item(u32 item_id) {
         default:
             if (AP_ITEM_IS_MOVE(item_id)) {
                 rando_moves_receive(item_id & 0xFF);
+                break;
+            }
+            if (rando_lair_is_open_item(item_id)) {
+                rando_lair_receive(item_id, TRUE);
                 break;
             }
             recomp_printf("[AP] Received unhandled item 0x%08X\n", item_id);

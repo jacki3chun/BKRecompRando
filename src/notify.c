@@ -203,6 +203,11 @@ void notify_message(const char* text) {
     notify_pieces(text, &text_color, NULL, NULL, NULL, NULL, NULL, NULL);
 }
 
+// "<prefix><highlighted>", e.g. "Unlocked Treasure Trove Cove".
+void notify_highlight(const char* prefix, const char* highlighted) {
+    notify_pieces(prefix, &text_color, highlighted, &item_color, NULL, NULL, NULL, NULL);
+}
+
 // "<prefix><count><suffix>", e.g. "Received 41 items" (mods have no sprintf).
 void notify_count_message(const char* prefix, u32 count, const char* suffix) {
     char digits[12];
@@ -228,12 +233,20 @@ void notify_count_message(const char* prefix, u32 count, const char* suffix) {
 }
 
 // A check was just sent: say what it held and who it's for.
+static bool is_note_name(const char* name) {
+    return name[0] == 'N' && name[1] == 'o' && name[2] == 't' && name[3] == 'e' && (name[4] == '\0' || name[4] == ' ');
+}
+
 void notify_location_sent(u32 location) {
     if (!rando_is_scouted()) {
         return;
     }
     rando_get_location_item_name(location, name_a);
     if ((u32)rando_get_location_item_player_id(location) == rando_get_own_slot_id()) {
+        // Your own Notes are too many to announce one by one.
+        if (is_note_name(name_a)) {
+            return;
+        }
         notify_pieces("You found", &text_color, name_a, &item_color, NULL, NULL, NULL, NULL);
     } else {
         rando_get_location_item_player(location, name_b);

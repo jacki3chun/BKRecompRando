@@ -87,3 +87,67 @@ RECOMP_PATCH void __baMarker_8028B848(void) {
         gcdialog_showDialog(text_id, 0x2A, NULL, NULL, NULL, 0);
     }
 }
+
+// The Jiggy celebration (bs/jig.c). Same as the base game, except it skips Bottles' "how to leave
+// a world" tip, which appears at a Jiggy total of 2 in Mumbo's Mountain: in the randomizer that
+// total is reached at any time.
+extern u8 D_8037D4B0;
+extern ActorMarker* bsjig_gJiggyMarker;
+void func_802B0CD8(void);
+void func_8029E070(s32);
+void func_80291548(void);
+s32 bs_getNextState(void);
+void func_8025A2FC(s32, s32);
+void core1_ce60_incOrDecCounter(bool);
+void baMarker_collisionOn(void);
+s32 jiggyscore_total(void);
+void func_8028F918(s32);
+void transitionToMap(s32 map, s32 exit, s32 transition);
+Actor* marker_getActor(ActorMarker* marker);
+bool levelSpecificFlags_get(s32);
+void func_80298A64(void);
+void item_inc(s32 item);
+
+RECOMP_PATCH void bsjig_jiggy_end(void) {
+    s32 text_id = 0;
+    s32 dialog_flags = 4;
+    s32 jiggy_type = marker_getActor(bsjig_gJiggyMarker)->unk38_31;
+
+    if (D_8037D4B0 == 0)
+        item_inc(ITEM_E_JIGGY);
+
+    func_802B0CD8();
+    func_8029E070(0);
+    func_80291548();
+
+    if (bs_getNextState() != BS_34_JIG_NOTEDOOR) {
+        func_8025A2FC(-1, 0xfa0);
+        core1_ce60_incOrDecCounter(TRUE);
+    }
+    baMarker_collisionOn();
+    if (jiggyscore_total() == 100 && fileProgressFlag_get(FILEPROG_FC_DEFEAT_GRUNTY) && bs_getNextState() != BS_34_JIG_NOTEDOOR) {
+        func_8028F918(2);
+        transitionToMap(MAP_95_CS_END_ALL_100, 0, 1);
+    } else {
+        if (jiggyscore_total() == 2 && map_get() == MAP_2_MM_MUMBOS_MOUNTAIN) {
+            if (!rando_connected()) {
+                text_id = 0xb51;
+                dialog_flags = 0xe;
+            }
+        } else {
+            switch (jiggy_type) {
+                case 0x13:
+                    text_id = 0xa16;
+                    break;
+                case 0x17:
+                    if (!levelSpecificFlags_get(LEVEL_FLAG_0_CC_TOKEN_TOOTH_OPEN) || !levelSpecificFlags_get(LEVEL_FLAG_1_CC_JIGGY_TOOTH_OPEN))
+                        text_id = 0xd2d;
+                    break;
+            }
+        }
+        if (text_id != 0) {
+            gcdialog_showDialog(text_id, dialog_flags, 0, 0, 0, 0);
+        }
+    }
+    func_80298A64();
+}

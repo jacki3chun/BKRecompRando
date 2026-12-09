@@ -256,6 +256,7 @@ RECOMP_HOOK("mainLoop") void rando_on_frame(void) {
         rando_flush_note_queue();
         rando_moves_update();
         rando_goal_update();
+        rando_lair_update();
         rando_deathlink_update();
     }
 }

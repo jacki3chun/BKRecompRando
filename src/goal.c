@@ -6,7 +6,7 @@
 // Slot data values arrive as strings; a seed made before an option existed has no value for it.
 static char slot_value[64];
 
-static u32 slot_u32(const char* key, u32 fallback) {
+u32 rando_slot_u32(const char* key, u32 fallback) {
     u32 value = 0;
     s32 i;
 
@@ -42,20 +42,28 @@ static u32 jinjos_rescued = 0;
 
 #define GRUNTILDA_KEY "bk_goal_gruntilda_defeated"
 
+static void count_received(void);
+
 // Called once connected and scouted.
 void rando_settings_load(void) {
-    randomize_moves = slot_u32("randomize_moves", 1) != 0;
-    death_link = slot_u32("death_link", 0) != 0;
-    goal_gruntilda = slot_u32("goal_defeat_gruntilda", 1) != 0;
-    goal_jiggies = slot_u32("goal_jiggies", 0);
-    goal_notes = slot_u32("goal_notes", 0);
-    goal_jinjos = slot_u32("goal_jinjos", 0);
+    rando_lair_settings_load();
+    randomize_moves = rando_slot_u32("randomize_moves", 1) != 0;
+    death_link = rando_slot_u32("death_link", 0) != 0;
+    goal_gruntilda = rando_slot_u32("goal_defeat_gruntilda", 1) != 0;
+    goal_jiggies = rando_slot_u32("goal_jiggies", 0);
+    goal_notes = rando_slot_u32("goal_notes", 0);
+    goal_jinjos = rando_slot_u32("goal_jinjos", 0);
     if (!goal_gruntilda && goal_jiggies == 0 && goal_notes == 0 && goal_jinjos == 0) {
         goal_gruntilda = TRUE;
     }
     gruntilda_defeated = rando_get_datastorage_u32_sync(GRUNTILDA_KEY) != 0;
     recomp_printf("[AP] Options: moves %d, goal gruntilda %d jiggies %u notes %u jinjos %u\n",
                   randomize_moves, goal_gruntilda, goal_jiggies, goal_notes, goal_jinjos);
+}
+
+u32 rando_jiggies_received(void) {
+    count_received();
+    return jiggies_received;
 }
 
 bool rando_death_link_enabled(void) {

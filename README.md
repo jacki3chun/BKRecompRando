@@ -11,10 +11,11 @@ An [Archipelago](https://archipelago.gg) multiworld mod for [Banjo-Kazooie: Reco
 - Resending checks the save already has (collected offline or before a crash) when a file loads, and hidden saved notes when a map loads.
 - Notifications in the bottom-left corner for items received, checks found or sent, and a summary of items received while away.
 - Slot options: custom goals (defeat Gruntilda, Jiggies, Notes, Jinjos), moves randomized or vanilla, and Death Link.
+- Lair: note doors open at the seed's costs and send checks; worlds open when their Open item arrives (Mumbo's Mountain from the start), with Jiggy thresholds sending the Level Unlock checks; world puzzles are closed.
 - Mod settings: notification corner and duration.
 - Received items: Jiggies, Mumbo Tokens, Empty Honeycomb Pieces (health upgrades included), Notes (counted for note doors) and moves. Moves not received are locked even if Bottles taught them; molehills always give the short refresher dialog.
 
-Not yet: other items (refills, cauldrons, transformations), "Talon Trot Speed Only", item icons in notifications, note door costs and level unlocks from the apworld, Mumbo transformations.
+Not yet: other items (refills, cauldrons, transformations), "Talon Trot Speed Only", item icons in notifications, Mumbo transformations.
 
 ## Location IDs
 
