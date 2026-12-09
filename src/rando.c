@@ -195,11 +195,13 @@ static void update_received_items(void) {
     items_handled_key(key, game);
 
     if (game != items_handled_game) {
-        items_handled = rando_get_datastorage_u32_sync(key);
+        // A file that has never been saved is a new game, even on a slot used before.
+        items_handled = gameFile_isNotEmpty(game) ? rando_get_datastorage_u32_sync(key) : 0;
         items_handled_game = game;
         recomp_printf("[AP] Game file %d: %u items already applied\n", game, items_handled);
         rando_items_recount(items_handled);
         rando_resync_saved_checks();
+        rando_moves_reset_taught();
     }
 
     size = rando_get_items_size();
@@ -214,13 +216,27 @@ static void update_received_items(void) {
     rando_set_datastorage_u32_sync(key, items_handled);
 }
 
+// Erasing a file starts its received items over.
+RECOMP_HOOK("gameFile_clear") void on_game_file_erased(s32 game) {
+    char key[32];
+    if (rando_connected() && game >= 0 && game <= 2) {
+        items_handled_key(key, game);
+        rando_set_datastorage_u32_sync(key, 0);
+    }
+}
+
 // mainLoop runs once per frame, so hooking it gives the mod a per-frame update.
 RECOMP_HOOK("mainLoop") void rando_on_frame(void) {
     update_connection();
     rando_suppress_update();
 
+    // Back at file select another file (or a new game on the same slot) may be started next.
+    if (map_get() == MAP_91_FILE_SELECT) {
+        items_handled_game = -1;
+    }
     if (rando_connected() && rando_in_gameplay()) {
         update_received_items();
         rando_flush_note_queue();
+        rando_moves_update();
     }
 }

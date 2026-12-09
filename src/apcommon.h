@@ -31,6 +31,8 @@ RECOMP_IMPORT(".", void rando_set_saved_apconnect(unsigned char* save_path, char
 #define AP_LOC_NOTE(map, xyz_sum)       (0x01000000u | (((u32)(map) & 0xFF) << 16) | ((u32)(u16)(xyz_sum)))
 #define AP_LOC_HONEYCOMB(honeycomb_id)  (0x02000000u | (u32)(honeycomb_id))
 #define AP_LOC_MUMBO_TOKEN(token_id)    (0x03000000u | (u32)(token_id))
+// Bottles molehills: the ability (enum ability_e) taught there.
+#define AP_LOC_MOVE(ability)            (0x04000000u | ((u32)(ability) & 0xFF))
 #define AP_LOC_JINJO(level, marker_id)  (0x06000000u | (((u32)(level) & 0xFF) << 8) | ((u32)(marker_id) & 0xFF))
 
 #define AP_ITEM_JIGGY               0x0001FBE2
@@ -40,6 +42,8 @@ RECOMP_IMPORT(".", void rando_set_saved_apconnect(unsigned char* save_path, char
 #define AP_ITEM_NOTE                0x0001FBE4
 #define AP_ITEM_NOTE_FILLER         0xFF01FBE4
 #define AP_ITEM_EMPTY_HONEYCOMB     0x0001FBE5
+// Moves: 0x04000000 | enum ability_e (0x13 is the apworld's "Talon Trot Speed Only").
+#define AP_ITEM_IS_MOVE(id)         (((id) & 0xFFFFFF00u) == 0x04000000u && ((id) & 0xFF) <= 0x12)
 
 // ---- Base game functions (not declared in the decomp headers) ----
 s32 item_getCount(enum item_e item);
@@ -91,5 +95,13 @@ void func_8032DE78(void* sprite_prop, enum asset_e* asset_out);
 void rando_resync_saved_checks(void);
 void rando_queue_note_location(u32 location);
 void rando_flush_note_queue(void);
+
+bool gameFile_isNotEmpty(s32 game);
+
+// moves.c
+void rando_moves_receive(u32 ability);
+void rando_moves_clear_received(void);
+void rando_moves_reset_taught(void);
+void rando_moves_update(void);
 
 #endif

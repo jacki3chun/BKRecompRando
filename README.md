@@ -7,11 +7,11 @@ An [Archipelago](https://archipelago.gg) multiworld mod for [Banjo-Kazooie: Reco
 ## What works
 
 - A connection screen at startup (server, slot, password, or play offline). Each connection uses its own save file, `ap_<slot>_<seed>`, so normal saves are untouched.
-- Checks: Jiggies, Mumbo Tokens, Empty Honeycomb Pieces, Jinjos and Notes.
+- Checks: Jiggies, Mumbo Tokens, Empty Honeycomb Pieces, Jinjos, Notes and Bottles' molehills.
 - Resending checks the save already has (collected offline or before a crash) when a file loads, and hidden saved notes when a map loads.
-- Received items: Jiggies, Mumbo Tokens, Empty Honeycomb Pieces (health upgrades included) and Notes (counted for note doors).
+- Received items: Jiggies, Mumbo Tokens, Empty Honeycomb Pieces (health upgrades included), Notes (counted for note doors) and moves. Moves not received are locked even if Bottles taught them; molehills always give the short refresher dialog.
 
-Not yet: moves and other items, notifications, the goal.
+Not yet: other items (refills, cauldrons, transformations), "Talon Trot Speed Only", notifications, the goal.
 
 ## Location IDs
 
@@ -23,6 +23,7 @@ The top byte is the category; the rest comes from the game (bk-decomp `enums.h`)
 | Note | `0x01`, map, low 16 bits of the note's x + y + z |
 | Empty Honeycomb | `0x02000000 \| honeycomb_id` |
 | Mumbo Token | `0x03000000 \| token_id` |
+| Molehill | `0x04000000 \| ability_id` (the move taught) |
 | Jinjo | `0x06`, level, Jinjo marker ID (`0x5A`-`0x5E`) |
 
 ## Building
