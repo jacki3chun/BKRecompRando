@@ -55,6 +55,7 @@ An [Archipelago](https://archipelago.gg) multiworld mod for [Banjo-Kazooie: Reco
 - Checks: Jiggies, Mumbo Tokens, Empty Honeycomb Pieces, Jinjos, Notes and Bottles' molehills.
 - Resending checks the save already has (collected offline or before a crash) when a file loads, and hidden saved notes when a map loads.
 - Notifications in the bottom-left corner for items received, checks found or sent, and a summary of items received while away.
+- Jinjosanity (on by default): Jinjos are items; a world's Jinjo Jiggy check is sent once its five Jinjo items arrive.
 - Slot options: custom goals (defeat Gruntilda, Jiggies, Notes, Jinjos), moves randomized or vanilla, and Death Link.
 - Lair: note doors open at the seed's costs and send checks; worlds open when their Open item arrives (Mumbo's Mountain from the start), with Jiggy thresholds sending the Level Unlock checks; world puzzles are closed.
 - Mod settings: notification corner and duration.

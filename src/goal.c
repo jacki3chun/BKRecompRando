@@ -47,6 +47,7 @@ static void count_received(void);
 // Called once connected and scouted.
 void rando_settings_load(void) {
     rando_lair_settings_load();
+    rando_jinjos_settings_load();
     randomize_moves = rando_slot_u32("randomize_moves", 1) != 0;
     death_link = rando_slot_u32("death_link", 0) != 0;
     goal_gruntilda = rando_slot_u32("goal_defeat_gruntilda", 1) != 0;

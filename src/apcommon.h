@@ -136,6 +136,14 @@ void rando_goal_update(void);
 u32 rando_slot_u32(const char* key, u32 fallback);
 u32 rando_jiggies_received(void);
 
+// jinjos.c
+void rando_jinjos_settings_load(void);
+bool rando_jinjosanity(void);
+bool rando_jinjos_is_item(u32 id);
+void rando_jinjos_clear_received(void);
+void rando_jinjos_receive(u32 id);
+void rando_jinjos_update(void);
+
 // lair.c
 void rando_lair_settings_load(void);
 bool rando_lair_is_open_item(u32 id);

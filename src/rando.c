@@ -257,6 +257,7 @@ RECOMP_HOOK("mainLoop") void rando_on_frame(void) {
         rando_moves_update();
         rando_goal_update();
         rando_lair_update();
+        rando_jinjos_update();
         rando_deathlink_update();
     }
 }
