@@ -1,0 +1,156 @@
+// Received items, and keeping the game's own counters from counting collected checks.
+#include "apcommon.h"
+#include "recomputils.h"
+
+// ---- Undoing the game's +1 when a check is collected ----
+//
+// When the player collects a randomized Jiggy, Mumbo Token or Empty Honeycomb, the game adds 1
+// to that item's counter right after marking the location collected. Hooks can't skip that, so
+// rando_suppress_next_gain subtracts 1 first, and the game's +1 lands back on the old value.
+// The counter can't go below 0, so from 0 it ends up at 1 instead: the frame update puts it back.
+// Subtracting before (rather than only fixing it next frame) also matters for honeycombs:
+// the game starts the health upgrade as soon as the counter reaches 6.
+
+typedef struct {
+    s32 item;
+    s32 value;
+    bool pending;
+} SuppressedGain;
+
+#define MAX_SUPPRESSED 4
+static SuppressedGain suppressed[MAX_SUPPRESSED];
+
+void rando_suppress_next_gain(enum item_e item) {
+    s32 i;
+    s32 count = item_getCount(item);
+
+    if (count > 0) {
+        item_adjustByDiff(item, -1, TRUE);
+    }
+    for (i = 0; i < MAX_SUPPRESSED; i++) {
+        if (!suppressed[i].pending) {
+            suppressed[i].item = item;
+            suppressed[i].value = count;
+            suppressed[i].pending = TRUE;
+            return;
+        }
+    }
+}
+
+void rando_suppress_update(void) {
+    s32 i;
+    for (i = 0; i < MAX_SUPPRESSED; i++) {
+        if (suppressed[i].pending) {
+            s32 diff = suppressed[i].value - item_getCount(suppressed[i].item);
+            if (diff != 0) {
+                item_adjustByDiff(suppressed[i].item, diff, TRUE);
+            }
+            suppressed[i].pending = FALSE;
+        }
+    }
+}
+
+// ---- Totals derived from received items ----
+//
+// Honeycomb pieces and Notes are counted from the received-items list rather than kept in the
+// save, so they are always right for the current game file after a reload.
+
+static u32 honeycombs_received = 0;
+static u32 notes_received = 0;
+
+static bool is_honeycomb(u32 id) {
+    return id == AP_ITEM_EMPTY_HONEYCOMB;
+}
+
+static bool is_note(u32 id) {
+    return id == AP_ITEM_NOTE || id == AP_ITEM_NOTE_FILLER;
+}
+
+// Max health is 5, plus 1 per 6 honeycomb pieces, up to 8 (16 with the Double Health cheat).
+// Sets the counters without the HUD popping up; used after the game recalculates them.
+static void apply_health_from_received(void) {
+    s32 pieces = (s32)(honeycombs_received % 6);
+    s32 upgrades = (s32)(honeycombs_received / 6);
+    s32 total;
+
+    if (fileProgressFlag_get(FILEPROG_B9_DOUBLE_HEALTH)) {
+        total = 16;
+    } else {
+        total = 5 + (upgrades < 3 ? upgrades : 3);
+    }
+    if (item_getCount(ITEM_13_EMPTY_HONEYCOMB) != pieces) {
+        item_adjustByDiff(ITEM_13_EMPTY_HONEYCOMB, pieces - item_getCount(ITEM_13_EMPTY_HONEYCOMB), TRUE);
+    }
+    if (item_getCount(ITEM_15_HEALTH_TOTAL) != total) {
+        item_adjustByDiff(ITEM_15_HEALTH_TOTAL, total - item_getCount(ITEM_15_HEALTH_TOTAL), TRUE);
+    }
+}
+
+// Recounts the totals from the first `handled` received items (the ones already applied to
+// the current game file), then fixes health. Called when a game file's progress is loaded.
+void rando_items_recount(u32 handled) {
+    u32 i;
+    honeycombs_received = 0;
+    notes_received = 0;
+    for (i = 0; i < handled; i++) {
+        u32 id = rando_get_item(i);
+        if (is_honeycomb(id)) {
+            honeycombs_received++;
+        } else if (is_note(id)) {
+            notes_received++;
+        }
+    }
+    apply_health_from_received();
+    recomp_printf("[AP] Recounted: %u honeycomb pieces, %u notes\n", honeycombs_received, notes_received);
+}
+
+// The game recalculates max health from collected honeycomb locations on every map change
+// (gc/section.c) and when a file loads; replace that with the received pieces.
+RECOMP_HOOK_RETURN("func_8034789C") void after_health_recalc(void) {
+    if (rando_connected()) {
+        apply_health_from_received();
+    }
+}
+
+// Note doors (and the Lair's note counter) check the total of every level's best note score.
+// In the randomizer they check the Notes received instead.
+RECOMP_PATCH s32 itemscore_noteScores_getTotal(void) {
+    s32 total = 0;
+    s32 level;
+
+    if (rando_connected()) {
+        return (s32)notes_received;
+    }
+    for (level = 1; level < 0xE; level++) {
+        total += itemscore_noteScores_get(level);
+    }
+    return total;
+}
+
+void rando_give_item(u32 item_id) {
+    switch (item_id) {
+        case AP_ITEM_JIGGY:
+        case AP_ITEM_JIGGY_FILLER:
+            item_adjustByDiffWithHud(ITEM_26_JIGGY_TOTAL, 1);
+            break;
+        case AP_ITEM_MUMBO_TOKEN:
+        case AP_ITEM_MUMBO_TOKEN_FILLER:
+            item_adjustByDiffWithHud(ITEM_1C_MUMBO_TOKEN, 1);
+            break;
+        case AP_ITEM_EMPTY_HONEYCOMB:
+            honeycombs_received++;
+            item_adjustByDiffWithHud(ITEM_13_EMPTY_HONEYCOMB, 1);
+            // Same as collecting a piece in the base game: at 6 the health upgrade plays.
+            if (item_getCount(ITEM_13_EMPTY_HONEYCOMB) >= 6) {
+                gcpausemenu_80314AC8(0);
+            }
+            break;
+        case AP_ITEM_NOTE:
+        case AP_ITEM_NOTE_FILLER:
+            notes_received++;
+            break;
+        default:
+            recomp_printf("[AP] Received unhandled item 0x%08X\n", item_id);
+            break;
+    }
+}

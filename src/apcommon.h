@@ -1,0 +1,83 @@
+#ifndef __APCOMMON_H__
+#define __APCOMMON_H__
+
+#include "modding.h"
+#include "PR/ultratypes.h"
+#include "bool.h"
+#include "enums.h"
+
+// ---- APCpp glue (RecompRando/RecompRandoGlue), shipped as APCpp-Glue.dll ----
+RECOMP_IMPORT(".", void rando_init(const char* game, const char* address, const char* player_name, const char* password));
+RECOMP_IMPORT(".", bool rando_is_connected(void));
+RECOMP_IMPORT(".", bool rando_connect_failed(void));
+RECOMP_IMPORT(".", bool rando_is_scouted(void));
+RECOMP_IMPORT(".", void rando_queue_scouts_all(void));
+RECOMP_IMPORT(".", void rando_send_queued_scouts(u32 hint));
+RECOMP_IMPORT(".", u32 rando_get_items_size(void));
+RECOMP_IMPORT(".", u32 rando_get_item(u32 items_i));
+RECOMP_IMPORT(".", void rando_send_location(u32 location_id));
+RECOMP_IMPORT(".", bool rando_location_is_checked(u32 location_id));
+RECOMP_IMPORT(".", u32 rando_get_datastorage_u32_sync(const char* key));
+RECOMP_IMPORT(".", void rando_set_datastorage_u32_sync(const char* key, u32 value));
+RECOMP_IMPORT(".", void rando_complete_goal(void));
+RECOMP_IMPORT(".", u32 rando_get_seed_name(char* seed_name_out, u32 buffer_size));
+RECOMP_IMPORT(".", void rando_get_own_slot_name(char* out_str));
+RECOMP_IMPORT(".", void rando_get_saved_apconnect(unsigned char* save_path, char* address, char* player_name, char* password));
+RECOMP_IMPORT(".", void rando_set_saved_apconnect(unsigned char* save_path, char* address, char* player_name, char* password));
+
+// ---- Archipelago IDs, from Archipelago-BK/worlds/banjo_kazooie ----
+// Location IDs: the top byte is the category, the rest is the game's own ID (bk-decomp enums.h).
+#define AP_LOC_JIGGY(jiggy_id)          ((u32)(jiggy_id))
+#define AP_LOC_NOTE(map, xyz_sum)       (0x01000000u | (((u32)(map) & 0xFF) << 16) | ((u32)(u16)(xyz_sum)))
+#define AP_LOC_HONEYCOMB(honeycomb_id)  (0x02000000u | (u32)(honeycomb_id))
+#define AP_LOC_MUMBO_TOKEN(token_id)    (0x03000000u | (u32)(token_id))
+#define AP_LOC_JINJO(level, marker_id)  (0x06000000u | (((u32)(level) & 0xFF) << 8) | ((u32)(marker_id) & 0xFF))
+
+#define AP_ITEM_JIGGY               0x0001FBE2
+#define AP_ITEM_JIGGY_FILLER        0xFF01FBE2
+#define AP_ITEM_MUMBO_TOKEN         0x0001FBE3
+#define AP_ITEM_MUMBO_TOKEN_FILLER  0xFF01FBE3
+#define AP_ITEM_NOTE                0x0001FBE4
+#define AP_ITEM_NOTE_FILLER         0xFF01FBE4
+#define AP_ITEM_EMPTY_HONEYCOMB     0x0001FBE5
+
+// ---- Base game functions (not declared in the decomp headers) ----
+s32 item_getCount(enum item_e item);
+void item_set(s32 item, s32 val);
+s32 item_adjustByDiffWithHud(enum item_e item, s32 diff);
+s32 getGameMode(void);
+enum map_e map_get(void);
+s32 gameSelect_getGameNumber(void);
+s32 item_adjustByDiff(enum item_e item, s32 diff, s32 no_hud);
+bool fileProgressFlag_get(enum file_progress_e index);
+s32 itemscore_noteScores_get(enum level_e lvl_id);
+void gcpausemenu_80314AC8(s32 arg0);
+s32 level_get(void);
+
+// ---- Connection screen (connect_menu.c) ----
+typedef enum {
+    CONNECT_MENU_NONE,
+    CONNECT_MENU_CONNECT,
+    CONNECT_MENU_OFFLINE,
+} ConnectMenuRequest;
+
+void connect_menu_show(void);
+void connect_menu_hide(void);
+void connect_menu_set_status(const char* text);
+// Returns and clears the last button press; the strings stay valid until the next press.
+ConnectMenuRequest connect_menu_take_request(const char** server, const char** slot, const char** password);
+
+// ---- Shared mod state ----
+bool rando_connected(void);
+bool rando_in_gameplay(void);
+bool rando_connection_busy(void);
+void rando_connect(const char* server, const char* slot, const char* password);
+void rando_play_offline(void);
+
+// ---- Items (items.c) ----
+void rando_give_item(u32 item_id);
+void rando_items_recount(u32 handled);
+void rando_suppress_next_gain(enum item_e item);
+void rando_suppress_update(void);
+
+#endif
