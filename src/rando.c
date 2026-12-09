@@ -95,6 +95,7 @@ static void switch_to_session_save(void) {
 }
 
 static void on_ready(void) {
+    rando_settings_load();
     // Remember what worked, for next time (apconnect.txt next to the default save file).
     unsigned char* save_path = recomp_get_save_file_path();
     rando_set_saved_apconnect(save_path, pending_server, pending_slot, pending_password);
@@ -254,5 +255,7 @@ RECOMP_HOOK("mainLoop") void rando_on_frame(void) {
         update_received_items();
         rando_flush_note_queue();
         rando_moves_update();
+        rando_goal_update();
+        rando_deathlink_update();
     }
 }

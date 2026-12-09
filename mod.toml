@@ -33,6 +33,7 @@ native_libraries = [
         "rando_send_location",
         "rando_location_is_checked",
         "rando_location_exists",
+        "rando_get_slotdata_string",
         "rando_get_location_item_name",
         "rando_get_location_item_player",
         "rando_get_location_item_player_id",
@@ -44,6 +45,9 @@ native_libraries = [
         "rando_get_datastorage_u32_sync",
         "rando_set_datastorage_u32_sync",
         "rando_complete_goal",
+        "rando_get_death_link_pending",
+        "rando_reset_death_link_pending",
+        "rando_send_death_link",
         "rando_get_seed_name",
         "rando_get_own_slot_name",
         "rando_get_saved_apconnect",
@@ -57,3 +61,23 @@ mod_filename = "bk_recomp_rando"
 func_reference_syms_file = "BanjoRecompSyms/bk.us.rev0.syms.toml"
 data_reference_syms_files = [ "BanjoRecompSyms/bk.us.rev0.datasyms.toml" ]
 additional_files = [ ]
+
+[[manifest.config_options]]
+id = "notification_position"
+name = "Notification Position"
+description = "Screen corner where Archipelago notifications appear."
+type = "Enum"
+options = [ "Bottom Left", "Top Left", "Bottom Right", "Top Right" ]
+default = "Bottom Left"
+
+[[manifest.config_options]]
+id = "notification_duration"
+name = "Notification Duration"
+description = "Seconds each Archipelago notification stays on screen."
+type = "Number"
+min = 2
+max = 20
+step = 1
+precision = 0
+percent = false
+default = 6

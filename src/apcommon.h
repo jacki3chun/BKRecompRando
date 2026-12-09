@@ -18,6 +18,7 @@ RECOMP_IMPORT(".", u32 rando_get_item(u32 items_i));
 RECOMP_IMPORT(".", void rando_send_location(u32 location_id));
 RECOMP_IMPORT(".", bool rando_location_is_checked(u32 location_id));
 RECOMP_IMPORT(".", bool rando_location_exists(u32 location_id));
+RECOMP_IMPORT(".", void rando_get_slotdata_string(const char* key, char* out_str));
 RECOMP_IMPORT(".", void rando_get_location_item_name(u32 location_id, char* out_str));
 RECOMP_IMPORT(".", void rando_get_location_item_player(u32 location_id, char* out_str));
 RECOMP_IMPORT(".", s32 rando_get_location_item_player_id(u32 location_id));
@@ -120,5 +121,16 @@ void notify_count_message(const char* prefix, u32 count, const char* suffix);
 void notify_item_received(u32 index);
 // Sends a check if it exists and isn't checked yet, and announces what it held.
 void rando_check(u32 location);
+
+// goal.c
+void rando_settings_load(void);
+bool rando_moves_randomized(void);
+bool rando_death_link_enabled(void);
+
+// deathlink.c
+void rando_deathlink_update(void);
+void rando_goal_gruntilda_defeated(void);
+void rando_goal_jinjo_rescued(void);
+void rando_goal_update(void);
 
 #endif

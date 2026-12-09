@@ -4,11 +4,13 @@
 #include "apcommon.h"
 #include "recompui.h"
 #include "recomputils.h"
+#include "recompconfig.h"
 
 #define MAX_NOTIFICATIONS 6
 // mainLoop runs at the game's frame rate; durations are in frames at 30 per second.
 #define NOTIFY_FRAMES(seconds) (30 * (seconds))
-#define NOTIFY_DURATION NOTIFY_FRAMES(6)
+// Duration and corner come from the mod's settings (mod.toml config_options).
+#define NOTIFY_DURATION NOTIFY_FRAMES((s32)recomp_get_config_double("notification_duration"))
 #define NOTIFY_FADE NOTIFY_FRAMES(1)
 #define NOTIFY_WIDTH 760.0f
 #define NOTIFY_FONT_SIZE 30.0f
@@ -70,6 +72,22 @@ static void notify_init(void) {
     notify_ready = TRUE;
 }
 
+// Moves the stack to the corner chosen in the mod's settings: 0 bottom left, 1 top left,
+// 2 bottom right, 3 top right.
+static u32 applied_position = 0xFFFFFFFF;
+
+static void apply_position(void) {
+    u32 position = (u32)recomp_get_config_u32("notification_position");
+    if (position == applied_position) {
+        return;
+    }
+    applied_position = position;
+    recompui_open_context(notify_context);
+    recompui_set_justify_content(notify_container,
+        (position == 1 || position == 3) ? JUSTIFY_CONTENT_FLEX_START : JUSTIFY_CONTENT_FLEX_END);
+    recompui_close_context(notify_context);
+}
+
 // Fades and removes expired notifications. Called once per frame.
 void notify_update(void) {
     s32 i;
@@ -78,6 +96,7 @@ void notify_update(void) {
         notify_init();
         return;
     }
+    apply_position();
     if (notify_count == 0) {
         return;
     }
@@ -145,7 +164,10 @@ static void notify_pieces(const char* t0, RecompuiColor* c0, const char* t1, Rec
     }
 
     row = recompui_create_element(notify_context, notify_container);
-    recompui_set_display(row, DISPLAY_BLOCK);
+    // The row spans the screen and places the box at the left or right edge.
+    recompui_set_display(row, DISPLAY_FLEX);
+    recompui_set_flex_direction(row, FLEX_DIRECTION_ROW);
+    recompui_set_justify_content(row, applied_position >= 2 ? JUSTIFY_CONTENT_FLEX_END : JUSTIFY_CONTENT_FLEX_START);
     recompui_set_width(row, 100.0f, UNIT_PERCENT);
     recompui_set_flex_shrink(row, 0.0f);
 
@@ -156,6 +178,7 @@ static void notify_pieces(const char* t0, RecompuiColor* c0, const char* t1, Rec
     recompui_set_gap(box, NOTIFY_GAP, UNIT_DP);
     recompui_set_width(box, width, UNIT_DP);
     recompui_set_max_width(box, 90.0f, UNIT_PERCENT);
+    recompui_set_flex_shrink(box, 0.0f);
     recompui_set_padding(box, NOTIFY_PADDING, UNIT_DP);
     recompui_set_padding_left(box, NOTIFY_PADDING * 1.5f, UNIT_DP);
     recompui_set_border_radius(box, 12.0f, UNIT_DP);

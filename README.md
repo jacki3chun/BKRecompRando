@@ -10,9 +10,11 @@ An [Archipelago](https://archipelago.gg) multiworld mod for [Banjo-Kazooie: Reco
 - Checks: Jiggies, Mumbo Tokens, Empty Honeycomb Pieces, Jinjos, Notes and Bottles' molehills.
 - Resending checks the save already has (collected offline or before a crash) when a file loads, and hidden saved notes when a map loads.
 - Notifications in the bottom-left corner for items received, checks found or sent, and a summary of items received while away.
+- Slot options: custom goals (defeat Gruntilda, Jiggies, Notes, Jinjos), moves randomized or vanilla, and Death Link.
+- Mod settings: notification corner and duration.
 - Received items: Jiggies, Mumbo Tokens, Empty Honeycomb Pieces (health upgrades included), Notes (counted for note doors) and moves. Moves not received are locked even if Bottles taught them; molehills always give the short refresher dialog.
 
-Not yet: other items (refills, cauldrons, transformations), "Talon Trot Speed Only", item icons in notifications, the goal.
+Not yet: other items (refills, cauldrons, transformations), "Talon Trot Speed Only", item icons in notifications, note door costs and level unlocks from the apworld, Mumbo transformations.
 
 ## Location IDs
 

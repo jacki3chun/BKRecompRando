@@ -37,6 +37,7 @@ RECOMP_HOOK("__chJinjo_802CDBA8") void on_jinjo_collected(ActorMarker* marker, A
         return;
     }
     rando_check(AP_LOC_JINJO(level_get(), marker->id));
+    rando_goal_jinjo_rescued();
 }
 
 // Music note collected (patched by Banjo: Recompiled for note saving). Location IDs are 0x01,
@@ -51,4 +52,38 @@ RECOMP_HOOK("__baMarker_resolveMusicNoteCollision") void on_note_collected(Prop*
     }
     sum = prop->unk4[0] + prop->unk4[1] + prop->unk4[2];
     rando_check(AP_LOC_NOTE(map_get(), sum));
+}
+
+// Gruntilda defeated (a goal requirement, see goal.c). The final boss calls this when she falls, to start the cutscene of
+// her falling from the tower (MAP_87_CS_SPIRAL_MOUNTAIN_5).
+RECOMP_HOOK("chfinalboss_func_8038AFB0") void on_gruntilda_defeated(void) {
+    if (rando_connected()) {
+        rando_goal_gruntilda_defeated();
+    }
+}
+
+// While fewer than 3 Jiggy locations are collected, collecting one in the Mumbo's Mountain lobby or
+// in Mumbo's Mountain shows Bottles' first-Jiggy or "collect 10" dialog (ba/marker.c). In the
+// randomizer a Jiggy location rarely holds a Jiggy, so the dialog is skipped while connected.
+void gcdialog_showDialog(s32 text_id, s32 arg1, f32* pos, void* marker, void* callback1, void* callback2);
+void __baMarker_8028B7F4(void);
+u32 player_getTransformation(void);
+
+RECOMP_PATCH void __baMarker_8028B848(void) {
+    s32 text_id = 0;
+
+    if (rando_connected()) {
+        return;
+    }
+    if (map_get() == MAP_69_GL_MM_LOBBY) {
+        text_id = ASSET_E57_DIALOG_FIRST_JIGGY;
+    } else if (map_get() == MAP_2_MM_MUMBOS_MOUNTAIN) {
+        text_id = ASSET_B45_DIALOG_JIGGY_COLLECT_10;
+    }
+    if (text_id) {
+        if (player_getTransformation() == TRANSFORM_1_BANJO) {
+            __baMarker_8028B7F4();
+        }
+        gcdialog_showDialog(text_id, 0x2A, NULL, NULL, NULL, 0);
+    }
 }

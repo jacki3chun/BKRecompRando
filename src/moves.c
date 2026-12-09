@@ -44,7 +44,7 @@ void rando_moves_reset_taught(void) {
 // just taught (abilityprogress.c sets the map flag the tutorial waits on). When that move hasn't
 // been received, perform it on the player's behalf so the lessons, and their checks, continue.
 static void advance_jump_tutorial(u32 ability) {
-    if (map_get() != MAP_1_SM_SPIRAL_MOUNTAIN || (received_abilities & (1u << ability))) {
+    if (!rando_moves_randomized() || map_get() != MAP_1_SM_SPIRAL_MOUNTAIN || (received_abilities & (1u << ability))) {
         return;
     }
     switch (ability) {
@@ -54,8 +54,10 @@ static void advance_jump_tutorial(u32 ability) {
     }
 }
 
+// With moves not randomized, abilities stay vanilla: each molehill teaches its own move (its
+// location still holds that move, so the check is sent as usual).
 static bool ability_managed(enum ability_e ability) {
-    return rando_connected() && (u32)ability < 32 && (AP_MANAGED_ABILITIES & (1u << ability));
+    return rando_connected() && rando_moves_randomized() && (u32)ability < 32 && (AP_MANAGED_ABILITIES & (1u << ability));
 }
 
 RECOMP_PATCH int ability_hasLearned(enum ability_e ability) {
@@ -121,9 +123,11 @@ RECOMP_HOOK("chmole_learnAbility") void on_molehill_lesson(Actor* this) {
     }
     if (molehill_abilities[index] != ABILITY_13_1ST_NOTEDOOR) {
         rando_check(AP_LOC_MOVE(molehill_abilities[index]));
-        ability_setLearned(molehill_abilities[index], TRUE);
-        taught_sent |= 1u << molehill_abilities[index];
-        molehill_lesson_ability = molehill_abilities[index];
+        if (rando_moves_randomized()) {
+            ability_setLearned(molehill_abilities[index], TRUE);
+            taught_sent |= 1u << molehill_abilities[index];
+            molehill_lesson_ability = molehill_abilities[index];
+        }
     }
 }
 
