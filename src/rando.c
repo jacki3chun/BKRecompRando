@@ -199,6 +199,7 @@ static void update_received_items(void) {
         items_handled_game = game;
         recomp_printf("[AP] Game file %d: %u items already applied\n", game, items_handled);
         rando_items_recount(items_handled);
+        rando_resync_saved_checks();
     }
 
     size = rando_get_items_size();
@@ -220,5 +221,6 @@ RECOMP_HOOK("mainLoop") void rando_on_frame(void) {
 
     if (rando_connected() && rando_in_gameplay()) {
         update_received_items();
+        rando_flush_note_queue();
     }
 }

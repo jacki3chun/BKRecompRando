@@ -80,4 +80,16 @@ void rando_items_recount(u32 handled);
 void rando_suppress_next_gain(enum item_e item);
 void rando_suppress_update(void);
 
+// Score lookups (bk-decomp) and the sprite prop asset lookup used to recognize notes.
+u32 jiggyscore_isCollected(enum jiggy_e id);
+bool honeycombscore_get(enum honeycomb_e id);
+bool mumboscore_get(enum mumbotoken_e id);
+struct sprite_prop_s;
+void func_8032DE78(void* sprite_prop, enum asset_e* asset_out);
+
+// resync.c
+void rando_resync_saved_checks(void);
+void rando_queue_note_location(u32 location);
+void rando_flush_note_queue(void);
+
 #endif
