@@ -29,6 +29,9 @@ RECOMP_IMPORT(".", void rando_get_item_name_from_id(u32 item_id, char* out_str))
 RECOMP_IMPORT(".", void rando_get_sending_player_name(u32 items_i, char* out_str));
 RECOMP_IMPORT(".", u32 rando_get_datastorage_u32_sync(const char* key));
 RECOMP_IMPORT(".", void rando_set_datastorage_u32_sync(const char* key, u32 value));
+// Sends the value without waiting for the server's reply. The sync one spins until the reply comes,
+// freezing the game for a network round trip: never call it per frame or per item.
+RECOMP_IMPORT(".", void rando_set_datastorage_u32_async(const char* key, u32 value));
 RECOMP_IMPORT(".", void rando_complete_goal(void));
 RECOMP_IMPORT(".", u32 rando_get_seed_name(char* seed_name_out, u32 buffer_size));
 RECOMP_IMPORT(".", void rando_get_own_slot_name(char* out_str));

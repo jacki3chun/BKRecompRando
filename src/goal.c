@@ -78,7 +78,7 @@ bool rando_moves_randomized(void) {
 void rando_goal_gruntilda_defeated(void) {
     if (!gruntilda_defeated) {
         gruntilda_defeated = TRUE;
-        rando_set_datastorage_u32_sync(GRUNTILDA_KEY, 1);
+        rando_set_datastorage_u32_async(GRUNTILDA_KEY, 1);
     }
 }
 

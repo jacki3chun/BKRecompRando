@@ -7,30 +7,44 @@
 #include "recompconfig.h"
 
 #define MAX_NOTIFICATIONS 6
+#define PIECES 4
 // mainLoop runs at the game's frame rate; durations are in frames at 30 per second.
 #define NOTIFY_FRAMES(seconds) (30 * (seconds))
 // Duration and corner come from the mod's settings (mod.toml config_options).
 #define NOTIFY_DURATION NOTIFY_FRAMES((s32)recomp_get_config_double("notification_duration"))
-#define NOTIFY_FADE NOTIFY_FRAMES(1)
-#define NOTIFY_WIDTH 760.0f
 #define NOTIFY_FONT_SIZE 30.0f
-#define NOTIFY_PADDING 12.0f
+#define NOTIFY_LINE_HEIGHT 44.0f
+#define NOTIFY_PADDING 9.0f
 #define NAME_SIZE 256
 
+// Thread safety: the port lays out and draws the UI on its render thread without taking the
+// context lock that mods hold. Creating, deleting or restyling elements while a popup is on
+// screen can therefore race with the draw and crash the game (RmlUi access violations, reported
+// on Note pickups, which send many popups in a row). recompui_set_text is the one change that is
+// queued and applied on the render thread, so the popups are a fixed set of labels built once,
+// before the context is shown, and afterwards only their text changes. An empty label has no
+// height, so it draws nothing.
 static RecompuiContext notify_context;
 static bool notify_ready = FALSE;
 static RecompuiResource notify_container;
+static RecompuiResource rows[MAX_NOTIFICATIONS];
+static RecompuiResource labels[MAX_NOTIFICATIONS][PIECES];
 
 static RecompuiColor notify_bg = { 0, 0, 0, 204 };
-static RecompuiColor text_color = { 255, 255, 255, 255 };
-static RecompuiColor item_color = { 175, 153, 239, 255 };
-static RecompuiColor player_color = { 0, 255, 127, 255 };
+// Piece colors by position: "You sent" <item> "to" <player>.
+static RecompuiColor piece_colors[PIECES] = {
+    { 255, 255, 255, 255 },
+    { 175, 153, 239, 255 },
+    { 255, 255, 255, 255 },
+    { 0, 255, 127, 255 },
+};
 
 typedef struct {
-    RecompuiResource element;
+    char text[PIECES][NAME_SIZE];
     s32 frames_left;
 } Notification;
 
+// Oldest first: notifications[(notify_head + i) % MAX_NOTIFICATIONS] for i < notify_count.
 static Notification notifications[MAX_NOTIFICATIONS];
 static s32 notify_head = 0;
 static s32 notify_count = 0;
@@ -38,8 +52,28 @@ static s32 notify_count = 0;
 static char name_a[NAME_SIZE];
 static char name_b[NAME_SIZE];
 
+// Corner from the mod's settings: 0 bottom left, 1 top left, 2 bottom right, 3 top right.
+static u32 applied_position = 0xFFFFFFFF;
+
+static bool position_is_top(void) {
+    return applied_position == 1 || applied_position == 3;
+}
+
+// Call with the context open.
+static void set_alignment(void) {
+    s32 r;
+    recompui_set_justify_content(notify_container,
+        position_is_top() ? JUSTIFY_CONTENT_FLEX_START : JUSTIFY_CONTENT_FLEX_END);
+    for (r = 0; r < MAX_NOTIFICATIONS; r++) {
+        recompui_set_justify_content(rows[r],
+            applied_position >= 2 ? JUSTIFY_CONTENT_FLEX_END : JUSTIFY_CONTENT_FLEX_START);
+    }
+}
+
 static void notify_init(void) {
     RecompuiResource root;
+    s32 r;
+    s32 p;
 
     notify_context = recompui_create_context();
     recompui_set_context_captures_input(notify_context, FALSE);
@@ -57,25 +91,68 @@ static void notify_init(void) {
     recompui_set_padding(root, 32.0f, UNIT_DP);
     recompui_set_flex_direction(root, FLEX_DIRECTION_COLUMN);
 
-    // Newest at the bottom, stacked in the bottom-left corner.
     notify_container = recompui_create_element(notify_context, root);
     recompui_set_height(notify_container, 100.0f, UNIT_PERCENT);
     recompui_set_flex_grow(notify_container, 1.0f);
     recompui_set_display(notify_container, DISPLAY_FLEX);
     recompui_set_flex_direction(notify_container, FLEX_DIRECTION_COLUMN);
-    recompui_set_justify_content(notify_container, JUSTIFY_CONTENT_FLEX_END);
     recompui_set_align_items(notify_container, ALIGN_ITEMS_STRETCH);
     recompui_set_gap(notify_container, 12.0f, UNIT_DP);
+
+    for (r = 0; r < MAX_NOTIFICATIONS; r++) {
+        // A row spans the screen and places its pieces at the left or right edge. Pieces keep
+        // their own height (no stretch), so the empty ones stay invisible.
+        rows[r] = recompui_create_element(notify_context, notify_container);
+        recompui_set_display(rows[r], DISPLAY_FLEX);
+        recompui_set_flex_direction(rows[r], FLEX_DIRECTION_ROW);
+        recompui_set_align_items(rows[r], ALIGN_ITEMS_FLEX_START);
+        recompui_set_width(rows[r], 100.0f, UNIT_PERCENT);
+        recompui_set_flex_shrink(rows[r], 0.0f);
+        for (p = 0; p < PIECES; p++) {
+            RecompuiResource label = recompui_create_label(notify_context, rows[r], "", LABELSTYLE_NORMAL);
+            recompui_set_font_size(label, NOTIFY_FONT_SIZE, UNIT_DP);
+            recompui_set_line_height(label, NOTIFY_LINE_HEIGHT, UNIT_DP);
+            recompui_set_color(label, &piece_colors[p]);
+            recompui_set_background_color(label, &notify_bg);
+            recompui_set_padding_left(label, NOTIFY_PADDING, UNIT_DP);
+            recompui_set_padding_right(label, NOTIFY_PADDING, UNIT_DP);
+            recompui_set_flex_shrink(label, 0.0f);
+            labels[r][p] = label;
+        }
+    }
+
+    applied_position = (u32)recomp_get_config_u32("notification_position");
+    set_alignment();
 
     recompui_close_context(notify_context);
     recompui_show_context(notify_context);
     notify_ready = TRUE;
 }
 
-// Moves the stack to the corner chosen in the mod's settings: 0 bottom left, 1 top left,
-// 2 bottom right, 3 top right.
-static u32 applied_position = 0xFFFFFFFF;
+// Writes every label's text from the notification list. Only queued text changes, so it's safe
+// while the popups are on screen.
+static void render_notifications(void) {
+    s32 r;
+    s32 p;
+    // Bottom corners fill the last rows, so the newest sits at the bottom; top corners fill the first.
+    s32 first_row = position_is_top() ? 0 : MAX_NOTIFICATIONS - notify_count;
 
+    recompui_open_context(notify_context);
+    for (r = 0; r < MAX_NOTIFICATIONS; r++) {
+        s32 i = r - first_row;
+        Notification* n = NULL;
+        if (i >= 0 && i < notify_count) {
+            n = &notifications[(notify_head + i) % MAX_NOTIFICATIONS];
+        }
+        for (p = 0; p < PIECES; p++) {
+            recompui_set_text(labels[r][p], n != NULL ? n->text[p] : "");
+        }
+    }
+    recompui_close_context(notify_context);
+}
+
+// Follows a change of corner in the mod's settings. Changing the layout is a style change, which
+// isn't queued, so it only happens when the setting changes and never per popup.
 static void apply_position(void) {
     u32 position = (u32)recomp_get_config_u32("notification_position");
     if (position == applied_position) {
@@ -83,129 +160,75 @@ static void apply_position(void) {
     }
     applied_position = position;
     recompui_open_context(notify_context);
-    recompui_set_justify_content(notify_container,
-        (position == 1 || position == 3) ? JUSTIFY_CONTENT_FLEX_START : JUSTIFY_CONTENT_FLEX_END);
+    set_alignment();
     recompui_close_context(notify_context);
+    render_notifications();
 }
 
-// Fades and removes expired notifications. Called once per frame.
+// Removes expired notifications. Called once per frame.
 void notify_update(void) {
     s32 i;
+    bool changed = FALSE;
 
     if (!notify_ready) {
         notify_init();
         return;
     }
     apply_position();
-    if (notify_count == 0) {
-        return;
-    }
-    recompui_open_context(notify_context);
     for (i = 0; i < notify_count; i++) {
-        Notification* n = &notifications[(notify_head + i) % MAX_NOTIFICATIONS];
-        n->frames_left--;
-        if (n->frames_left < NOTIFY_FADE && n->frames_left > 0) {
-            recompui_set_opacity(n->element, (float)n->frames_left / NOTIFY_FADE);
-        }
+        notifications[(notify_head + i) % MAX_NOTIFICATIONS].frames_left--;
     }
     // Notifications expire oldest first.
     while (notify_count > 0 && notifications[notify_head].frames_left <= 0) {
-        recompui_destroy_element(notify_container, notifications[notify_head].element);
         notify_head = (notify_head + 1) % MAX_NOTIFICATIONS;
         notify_count--;
+        changed = TRUE;
     }
-    recompui_close_context(notify_context);
+    if (changed) {
+        render_notifications();
+    }
 }
 
-// Shows one notification built from up to four text pieces, each in its own color (NULL pieces
-// are skipped). Labels are block elements and RmlUi doesn't size boxes to their text, so the
-// pieces sit side by side in a flex row and the box width is estimated from the text length.
-#define NOTIFY_CHAR_WIDTH (NOTIFY_FONT_SIZE * 0.62f)
-#define NOTIFY_GAP 10.0f
-
-static s32 text_length(const char* text) {
-    s32 len = 0;
-    while (text[len] != '\0') {
-        len++;
+static void copy_piece(char* dst, const char* src) {
+    s32 i = 0;
+    if (src != NULL) {
+        while (src[i] != '\0' && i < NAME_SIZE - 1) {
+            dst[i] = src[i];
+            i++;
+        }
     }
-    return len;
+    dst[i] = '\0';
 }
 
-static void notify_pieces(const char* t0, RecompuiColor* c0, const char* t1, RecompuiColor* c1,
-                          const char* t2, RecompuiColor* c2, const char* t3, RecompuiColor* c3) {
-    const char* texts[4];
-    RecompuiColor* colors[4];
-    RecompuiResource row;
-    RecompuiResource box;
+// Shows one notification built from up to four text pieces, colored by position (NULL pieces
+// are left empty). The oldest one makes room when all are in use.
+static void notify_pieces(const char* t0, const char* t1, const char* t2, const char* t3) {
     Notification* n;
-    s32 i;
-    s32 chars = 0;
-    s32 pieces = 0;
-    float width;
 
     if (!notify_ready) {
         notify_init();
     }
-    texts[0] = t0; texts[1] = t1; texts[2] = t2; texts[3] = t3;
-    colors[0] = c0; colors[1] = c1; colors[2] = c2; colors[3] = c3;
-    for (i = 0; i < 4; i++) {
-        if (texts[i] != NULL) {
-            chars += text_length(texts[i]);
-            pieces++;
-        }
-    }
-    width = chars * NOTIFY_CHAR_WIDTH + (pieces - 1) * NOTIFY_GAP + NOTIFY_PADDING * 3.0f;
-
-    recompui_open_context(notify_context);
     if (notify_count == MAX_NOTIFICATIONS) {
-        recompui_destroy_element(notify_container, notifications[notify_head].element);
         notify_head = (notify_head + 1) % MAX_NOTIFICATIONS;
         notify_count--;
     }
-
-    row = recompui_create_element(notify_context, notify_container);
-    // The row spans the screen and places the box at the left or right edge.
-    recompui_set_display(row, DISPLAY_FLEX);
-    recompui_set_flex_direction(row, FLEX_DIRECTION_ROW);
-    recompui_set_justify_content(row, applied_position >= 2 ? JUSTIFY_CONTENT_FLEX_END : JUSTIFY_CONTENT_FLEX_START);
-    recompui_set_width(row, 100.0f, UNIT_PERCENT);
-    recompui_set_flex_shrink(row, 0.0f);
-
-    box = recompui_create_element(notify_context, row);
-    recompui_set_display(box, DISPLAY_FLEX);
-    recompui_set_flex_direction(box, FLEX_DIRECTION_ROW);
-    recompui_set_align_items(box, ALIGN_ITEMS_CENTER);
-    recompui_set_gap(box, NOTIFY_GAP, UNIT_DP);
-    recompui_set_width(box, width, UNIT_DP);
-    recompui_set_max_width(box, 90.0f, UNIT_PERCENT);
-    recompui_set_flex_shrink(box, 0.0f);
-    recompui_set_padding(box, NOTIFY_PADDING, UNIT_DP);
-    recompui_set_padding_left(box, NOTIFY_PADDING * 1.5f, UNIT_DP);
-    recompui_set_border_radius(box, 12.0f, UNIT_DP);
-    recompui_set_background_color(box, &notify_bg);
-
-    for (i = 0; i < 4; i++) {
-        if (texts[i] != NULL) {
-            RecompuiResource label = recompui_create_label(notify_context, box, texts[i], LABELSTYLE_NORMAL);
-            recompui_set_font_size(label, NOTIFY_FONT_SIZE, UNIT_DP);
-            recompui_set_color(label, colors[i]);
-        }
-    }
-
     n = &notifications[(notify_head + notify_count) % MAX_NOTIFICATIONS];
-    n->element = row;
+    copy_piece(n->text[0], t0);
+    copy_piece(n->text[1], t1);
+    copy_piece(n->text[2], t2);
+    copy_piece(n->text[3], t3);
     n->frames_left = NOTIFY_DURATION;
     notify_count++;
-    recompui_close_context(notify_context);
+    render_notifications();
 }
 
 void notify_message(const char* text) {
-    notify_pieces(text, &text_color, NULL, NULL, NULL, NULL, NULL, NULL);
+    notify_pieces(text, NULL, NULL, NULL);
 }
 
 // "<prefix><highlighted>", e.g. "Unlocked Treasure Trove Cove".
 void notify_highlight(const char* prefix, const char* highlighted) {
-    notify_pieces(prefix, &text_color, highlighted, &item_color, NULL, NULL, NULL, NULL);
+    notify_pieces(prefix, highlighted, NULL, NULL);
 }
 
 // "<prefix><count><suffix>", e.g. "Received 41 items" (mods have no sprintf).
@@ -247,10 +270,10 @@ void notify_location_sent(u32 location) {
         if (is_note_name(name_a)) {
             return;
         }
-        notify_pieces("You found", &text_color, name_a, &item_color, NULL, NULL, NULL, NULL);
+        notify_pieces("You found", name_a, NULL, NULL);
     } else {
         rando_get_location_item_player(location, name_b);
-        notify_pieces("You sent", &text_color, name_a, &item_color, "to", &text_color, name_b, &player_color);
+        notify_pieces("You sent", name_a, "to", name_b);
     }
 }
 
@@ -262,7 +285,7 @@ void notify_item_received(u32 index) {
     }
     rando_get_item_name_from_id(rando_get_item(index), name_a);
     rando_get_sending_player_name(index, name_b);
-    notify_pieces("You got", &text_color, name_a, &item_color, "from", &text_color, name_b, &player_color);
+    notify_pieces("You got", name_a, "from", name_b);
 }
 
 // Sends a check once: announces what it held if it wasn't already checked.

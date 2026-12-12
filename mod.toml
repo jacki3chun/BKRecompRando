@@ -44,6 +44,7 @@ native_libraries = [
         "rando_get_sending_player_name",
         "rando_get_datastorage_u32_sync",
         "rando_set_datastorage_u32_sync",
+        "rando_set_datastorage_u32_async",
         "rando_complete_goal",
         "rando_get_death_link_pending",
         "rando_reset_death_link_pending",

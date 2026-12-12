@@ -230,7 +230,9 @@ static void update_received_items(void) {
         rando_give_item(rando_get_item(items_handled));
         items_handled++;
     }
-    rando_set_datastorage_u32_sync(key, items_handled);
+    // Async: this runs for every item received (with notesanity, every Note you find), and the sync
+    // call would freeze the game until the server replies.
+    rando_set_datastorage_u32_async(key, items_handled);
 }
 
 // Erasing a file starts its received items over.
