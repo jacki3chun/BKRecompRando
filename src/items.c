@@ -57,6 +57,14 @@ void rando_suppress_update(void) {
 
 static u32 honeycombs_received = 0;
 static u32 notes_received = 0;
+// Jiggies among the received items applied to the current game file; FALSE until a file's
+// items are counted (back at file select, until the next file loads).
+static u32 jiggies_applied = 0;
+static bool jiggies_known = FALSE;
+
+static bool is_jiggy(u32 id) {
+    return id == AP_ITEM_JIGGY || id == AP_ITEM_JIGGY_FILLER;
+}
 
 static bool is_honeycomb(u32 id) {
     return id == AP_ITEM_EMPTY_HONEYCOMB;
@@ -92,6 +100,7 @@ void rando_items_recount(u32 handled) {
     u32 i;
     honeycombs_received = 0;
     notes_received = 0;
+    jiggies_applied = 0;
     rando_moves_clear_received();
     rando_lair_clear_received();
     rando_jinjos_clear_received();
@@ -113,10 +122,13 @@ void rando_items_recount(u32 handled) {
             honeycombs_received++;
         } else if (is_note(id)) {
             notes_received++;
+        } else if (is_jiggy(id)) {
+            jiggies_applied++;
         }
     }
+    jiggies_known = TRUE;
     apply_health_from_received();
-    recomp_printf("[AP] Recounted: %u honeycomb pieces, %u notes\n", honeycombs_received, notes_received);
+    recomp_printf("[AP] Recounted: %u honeycomb pieces, %u notes, %u jiggies\n", honeycombs_received, notes_received, jiggies_applied);
 }
 
 void rando_health_refresh(void) {
@@ -150,6 +162,7 @@ void rando_give_item(u32 item_id) {
     switch (item_id) {
         case AP_ITEM_JIGGY:
         case AP_ITEM_JIGGY_FILLER:
+            jiggies_applied++;
             item_adjustByDiffWithHud(ITEM_26_JIGGY_TOTAL, 1);
             break;
         case AP_ITEM_MUMBO_TOKEN:
@@ -223,5 +236,39 @@ RECOMP_HOOK_RETURN("item_adjustByDiffWithHud") void after_item_adjust(void) {
         s32 refund = mumbo_payment;
         mumbo_payment = 0;
         item_adjustByDiff(ITEM_1C_MUMBO_TOKEN, refund, TRUE);
+    }
+}
+
+// ---- Jiggy counter ----
+//
+// The Jiggies in hand are the Jiggies received, minus the pieces placed in the Double Health
+// puzzle (the only puzzle that takes Jiggies in the randomizer). The game keeps its own counter
+// in the save, which drifts: a Jiggy picked up while disconnected keeps the game's +1 and then
+// counts again when its check is sent, and a crash can lose items the server counts as given.
+// World unlocks and the Door of Grunty use the received count, so the counter is put back to it.
+s32 fileProgressFlag_getN(s32 offset, s32 numBits);
+
+#define DOUBLE_HEALTH_PIECES_FLAG FILEPROG_7F_DOUBLE_HEALTH_PUZZLE_PIECES_PLACED
+#define DOUBLE_HEALTH_PIECES_BITS 3
+
+void rando_items_forget_file(void) {
+    jiggies_known = FALSE;
+}
+
+// Per frame while connected and in gameplay, after the received items are applied.
+void rando_jiggies_update(void) {
+    s32 target;
+    s32 count;
+
+    if (!jiggies_known) {
+        return;
+    }
+    target = (s32)jiggies_applied - fileProgressFlag_getN(DOUBLE_HEALTH_PIECES_FLAG, DOUBLE_HEALTH_PIECES_BITS);
+    if (target < 0) {
+        target = 0;
+    }
+    count = item_getCount(ITEM_26_JIGGY_TOTAL);
+    if (count != target) {
+        item_adjustByDiff(ITEM_26_JIGGY_TOTAL, target - count, TRUE);
     }
 }

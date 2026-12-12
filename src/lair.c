@@ -327,3 +327,78 @@ RECOMP_PATCH bool isPictureComplete(Actor* this) {
     }
     return getPictureCost(this) == local->placedJiggyCount;
 }
+
+// Stepping near a world puzzle's podium (or the Door of Grunty's) explains that the puzzle isn't
+// needed and what opens the door instead, since nothing in the game says so.
+#define PODIUM_NEAR 300
+#define PODIUM_FINAL 10
+
+s32 subaddie_playerIsWithinSphereAndActive(Actor* this, s32 dist);
+
+static u32 podiums_near = 0;  // bit n: Banjo is near podium n
+
+// u32 to decimal (mods have no sprintf).
+static void format_u32(char* out, u32 value) {
+    char digits[12];
+    s32 len = 0;
+    s32 i;
+    do {
+        digits[len++] = (char)('0' + value % 10);
+        value /= 10;
+    } while (value > 0 && len < 11);
+    for (i = 0; i < len; i++) {
+        out[i] = digits[len - 1 - i];
+    }
+    out[len] = '\0';
+}
+
+static void explain_podium(s32 picture) {
+    static char need[24];
+    static char have[16];
+    u32 jiggies = rando_jiggies_received();
+    s32 i;
+
+    notify_message("Puzzles aren't needed in Archipelago");
+    format_u32(have, jiggies);
+    if (picture == PODIUM_FINAL) {
+        if (open_received & (1u << 8)) {
+            notify_pieces("You have", "Open Final Battle", "- if the door is shut, leave the room and come back", NULL);
+        } else if (threshold_mode) {
+            format_u32(need, thresholds[THRESHOLDS - 1]);
+            notify_pieces("The door opens at", need, "Jiggies received, you have", have);
+        } else {
+            notify_pieces("The door opens when you receive", "Open Final Battle", NULL, NULL);
+        }
+        return;
+    }
+    if (threshold_mode) {
+        // The next world threshold not reached yet; the last threshold is the final battle's.
+        for (i = 0; i < THRESHOLDS - 1; i++) {
+            if (jiggies < thresholds[i]) {
+                format_u32(need, thresholds[i]);
+                notify_pieces("The next world opens at", need, "Jiggies received, you have", have);
+                return;
+            }
+        }
+    } else {
+        notify_pieces("Worlds open when you receive their", "Open", "items", NULL);
+    }
+}
+
+RECOMP_HOOK("updateJigsawPictureActor") void on_jigsaw_podium_update(Actor* this) {
+    s32 picture = this->actorTypeSpecificField;
+    bool near;
+
+    if (!rando_connected() || picture < 1 || picture > PODIUM_FINAL) {
+        return;
+    }
+    near = subaddie_playerIsWithinSphereAndActive(this, PODIUM_NEAR) != 0;
+    if (near && !(podiums_near & (1u << picture))) {
+        explain_podium(picture);
+    }
+    if (near) {
+        podiums_near |= 1u << picture;
+    } else {
+        podiums_near &= ~(1u << picture);
+    }
+}

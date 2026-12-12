@@ -202,7 +202,7 @@ static void copy_piece(char* dst, const char* src) {
 
 // Shows one notification built from up to four text pieces, colored by position (NULL pieces
 // are left empty). The oldest one makes room when all are in use.
-static void notify_pieces(const char* t0, const char* t1, const char* t2, const char* t3) {
+void notify_pieces(const char* t0, const char* t1, const char* t2, const char* t3) {
     Notification* n;
 
     if (!notify_ready) {

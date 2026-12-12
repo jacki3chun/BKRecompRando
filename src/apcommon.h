@@ -102,6 +102,8 @@ void rando_play_offline(void);
 // ---- Items (items.c) ----
 void rando_give_item(u32 item_id);
 void rando_items_recount(u32 handled);
+void rando_items_forget_file(void);
+void rando_jiggies_update(void);
 void rando_suppress_next_gain(enum item_e item);
 void rando_suppress_update(void);
 
@@ -128,6 +130,8 @@ void rando_moves_update(void);
 // notify.c
 void notify_update(void);
 void notify_message(const char* text);
+// Up to four pieces side by side, colored white, purple, white, green; NULL pieces are skipped.
+void notify_pieces(const char* t0, const char* t1, const char* t2, const char* t3);
 void notify_highlight(const char* prefix, const char* highlighted);
 void notify_count_message(const char* prefix, u32 count, const char* suffix);
 void notify_item_received(u32 index);

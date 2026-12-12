@@ -253,9 +253,11 @@ RECOMP_HOOK("mainLoop") void rando_on_frame(void) {
     // Back at file select another file (or a new game on the same slot) may be started next.
     if (map_get() == MAP_91_FILE_SELECT) {
         items_handled_game = -1;
+        rando_items_forget_file();
     }
     if (rando_connected() && rando_in_gameplay()) {
         update_received_items();
+        rando_jiggies_update();
         rando_flush_note_queue();
         rando_moves_update();
         rando_goal_update();
