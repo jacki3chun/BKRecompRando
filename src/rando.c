@@ -103,6 +103,7 @@ static void on_ready(void) {
 
     switch_to_session_save();
     conn_state = CONN_CONNECTED;
+    rando_tracker_on_connected(pending_server, pending_slot, pending_password);
     connect_menu_set_status("Connected");
     connect_menu_hide();
 }
@@ -257,6 +258,8 @@ RECOMP_HOOK("mainLoop") void rando_on_frame(void) {
         rando_moves_update();
         rando_goal_update();
         rando_lair_update();
+        rando_mumbo_update();
+        rando_world_checks_update();
         rando_jinjos_update();
         rando_deathlink_update();
     }

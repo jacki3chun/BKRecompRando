@@ -51,6 +51,12 @@ RECOMP_IMPORT(".", void rando_set_saved_apconnect(unsigned char* save_path, char
 #define AP_ITEM_MUMBO_TOKEN_FILLER  0xFF01FBE3
 #define AP_ITEM_NOTE                0x0001FBE4
 #define AP_ITEM_NOTE_FILLER         0xFF01FBE4
+// Filler: each adds what its name says, as the pickups in the game do (the game caps the counts).
+#define AP_ITEM_HEALTH_REFILL       0x0001FBF1  // "Honeycomb": one health
+#define AP_ITEM_EGG_REFILL          0x0001FBF2
+#define AP_ITEM_RED_FEATHER_REFILL  0x0001FBF3
+#define AP_ITEM_GOLD_FEATHER_REFILL 0x0001FBF4
+#define AP_ITEM_EXTRA_LIFE          0x0001FBF5
 #define AP_ITEM_EMPTY_HONEYCOMB     0x0001FBE5
 // Moves: 0x04000000 | enum ability_e (0x13 is the apworld's "Talon Trot Speed Only").
 #define AP_ITEM_IS_MOVE(id)         (((id) & 0xFFFFFF00u) == 0x04000000u && ((id) & 0xFF) <= 0x12)
@@ -61,6 +67,8 @@ void item_set(s32 item, s32 val);
 s32 item_adjustByDiffWithHud(enum item_e item, s32 diff);
 s32 getGameMode(void);
 enum map_e map_get(void);
+void levelSpecificFlags_set(s32 index, s32 set);
+bool levelSpecificFlags_get(s32 index);
 s32 gameSelect_getGameNumber(void);
 s32 item_adjustByDiff(enum item_e item, s32 diff, s32 no_hud);
 bool fileProgressFlag_get(enum file_progress_e index);
@@ -144,11 +152,30 @@ void rando_jinjos_clear_received(void);
 void rando_jinjos_receive(u32 id);
 void rando_jinjos_update(void);
 
+// tracker.c
+void rando_tracker_on_connected(const char* server, const char* slot, const char* password);
+
 // lair.c
 void rando_lair_settings_load(void);
 bool rando_lair_is_open_item(u32 id);
+bool rando_season_received(s32 season);  // 0 Spring .. 3 Winter
 void rando_lair_clear_received(void);
 void rando_lair_receive(u32 id, bool announce);
 void rando_lair_update(void);
+void rando_health_refresh(void);
+
+// mumbo.c
+bool rando_mumbo_is_item(u32 id);
+void rando_mumbo_clear_received(void);
+void rando_mumbo_receive(u32 id);
+void rando_mumbo_update(void);
+
+// sns.c
+bool rando_sns_is_item(u32 id);
+void rando_sns_clear_received(void);
+void rando_sns_receive(u32 id);
+
+// world_checks.c
+void rando_world_checks_update(void);
 
 #endif

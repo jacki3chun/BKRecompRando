@@ -95,6 +95,8 @@ void rando_items_recount(u32 handled) {
     rando_moves_clear_received();
     rando_lair_clear_received();
     rando_jinjos_clear_received();
+    rando_mumbo_clear_received();
+    rando_sns_clear_received();
     for (i = 0; i < handled; i++) {
         u32 id = rando_get_item(i);
         if (AP_ITEM_IS_MOVE(id)) {
@@ -103,6 +105,10 @@ void rando_items_recount(u32 handled) {
             rando_lair_receive(id, FALSE);
         } else if (rando_jinjos_is_item(id)) {
             rando_jinjos_receive(id);
+        } else if (rando_mumbo_is_item(id)) {
+            rando_mumbo_receive(id);
+        } else if (rando_sns_is_item(id)) {
+            rando_sns_receive(id);
         } else if (is_honeycomb(id)) {
             honeycombs_received++;
         } else if (is_note(id)) {
@@ -111,6 +117,10 @@ void rando_items_recount(u32 handled) {
     }
     apply_health_from_received();
     recomp_printf("[AP] Recounted: %u honeycomb pieces, %u notes\n", honeycombs_received, notes_received);
+}
+
+void rando_health_refresh(void) {
+    apply_health_from_received();
 }
 
 // The game recalculates max health from collected honeycomb locations on every map change
@@ -158,6 +168,21 @@ void rando_give_item(u32 item_id) {
         case AP_ITEM_NOTE_FILLER:
             notes_received++;
             break;
+        case AP_ITEM_HEALTH_REFILL:
+            item_adjustByDiffWithHud(ITEM_14_HEALTH, 1);
+            break;
+        case AP_ITEM_EGG_REFILL:
+            item_adjustByDiffWithHud(ITEM_D_EGGS, 10);
+            break;
+        case AP_ITEM_RED_FEATHER_REFILL:
+            item_adjustByDiffWithHud(ITEM_F_RED_FEATHER, 5);
+            break;
+        case AP_ITEM_GOLD_FEATHER_REFILL:
+            item_adjustByDiffWithHud(ITEM_10_GOLD_FEATHER, 2);
+            break;
+        case AP_ITEM_EXTRA_LIFE:
+            item_adjustByDiffWithHud(ITEM_16_LIFE, 1);
+            break;
         default:
             if (AP_ITEM_IS_MOVE(item_id)) {
                 rando_moves_receive(item_id & 0xFF);
@@ -171,7 +196,32 @@ void rando_give_item(u32 item_id) {
                 rando_jinjos_receive(item_id);
                 break;
             }
+            if (rando_mumbo_is_item(item_id)) {
+                rando_mumbo_receive(item_id);
+                break;
+            }
+            if (rando_sns_is_item(item_id)) {
+                rando_sns_receive(item_id);
+                break;
+            }
             recomp_printf("[AP] Received unhandled item 0x%08X\n", item_id);
             break;
+    }
+}
+
+// Mumbo checks the Mumbo Tokens and takes them when he transforms Banjo (code_4A6F0.c). In the
+// randomizer he only checks them: the logic counts every transformation as costing its price out of
+// the Tokens received, whatever order they're bought in. A Token payment is handed straight back.
+static s32 mumbo_payment = 0;
+
+RECOMP_HOOK("item_adjustByDiffWithHud") void on_item_adjust(enum item_e item, s32 diff) {
+    mumbo_payment = (rando_connected() && item == ITEM_1C_MUMBO_TOKEN && diff < 0) ? -diff : 0;
+}
+
+RECOMP_HOOK_RETURN("item_adjustByDiffWithHud") void after_item_adjust(void) {
+    if (mumbo_payment > 0) {
+        s32 refund = mumbo_payment;
+        mumbo_payment = 0;
+        item_adjustByDiff(ITEM_1C_MUMBO_TOKEN, refund, TRUE);
     }
 }

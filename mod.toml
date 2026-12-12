@@ -48,6 +48,7 @@ native_libraries = [
         "rando_get_death_link_pending",
         "rando_reset_death_link_pending",
         "rando_send_death_link",
+        "rando_open_local_page",
         "rando_get_seed_name",
         "rando_get_own_slot_name",
         "rando_get_saved_apconnect",
@@ -61,6 +62,14 @@ mod_filename = "bk_recomp_rando"
 func_reference_syms_file = "BanjoRecompSyms/bk.us.rev0.syms.toml"
 data_reference_syms_files = [ "BanjoRecompSyms/bk.us.rev0.datasyms.toml" ]
 additional_files = [ ]
+
+[[manifest.config_options]]
+id = "open_tracker_on_connect"
+name = "Open Tracker on Connect"
+description = "Opens the tracker page (bk_tracker.html in the mods folder) in your browser after connecting to Archipelago."
+type = "Enum"
+options = [ "On", "Off" ]
+default = "On"
 
 [[manifest.config_options]]
 id = "notification_position"

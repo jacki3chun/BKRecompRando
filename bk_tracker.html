@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banjo-Kazooie Archipelago Tracker</title>
+<style>
+  :root {
+    --bg: #17151f; --panel: #221f2e; --cell: #2d2a3a; --line: #3a3650;
+    --text: #ecebf3; --dim: #8a879c; --done: #2f9e4f; --open: #d9731a; --head: #5a4690;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 18px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 17px; margin: 0; flex: 1; }
+  #status { font-size: 13px; color: var(--dim); }
+  #status.ok { color: #6fd38e; } #status.err { color: #ff7a7a; }
+  main { padding: 16px 18px; display: grid; gap: 16px; max-width: 1100px; }
+  section { background: var(--panel); border-radius: 10px; padding: 12px 14px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 0 0 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { padding: 6px 10px; border-radius: 6px; background: var(--cell); color: var(--dim); }
+  .chip.done { background: var(--done); color: #fff; } .chip.open { background: var(--open); color: #fff; }
+  .totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .total { background: var(--head); border-radius: 8px; padding: 10px; text-align: center; }
+  .total b { display: block; font-size: 22px; } .total small { color: #d6d0ee; }
+  table { width: 100%; border-collapse: separate; border-spacing: 3px; }
+  th, td { padding: 6px 8px; border-radius: 5px; text-align: center; white-space: nowrap; }
+  th { background: var(--head); font-weight: 600; }
+  td { background: var(--cell); color: var(--dim); }
+  td.world { text-align: left; }
+  td.open { background: var(--open); color: #fff; }
+  td.done { background: var(--done); color: #fff; }
+  td.some { color: var(--text); }
+  form { display: grid; gap: 8px; max-width: 360px; }
+  input, button { font: inherit; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--cell); color: var(--text); }
+  button { background: var(--head); cursor: pointer; }
+  .hidden { display: none; }
+  #obs { padding: 6px 10px; font-size: 13px; }
+  /* Compact view, for OBS browser sources: transparent, no header, narrow. */
+  body.compact { background: transparent; font-size: 13px; text-shadow: 0 1px 2px #000; }
+  body.compact header, body.compact .full-only { display: none; }
+  body.compact main { padding: 6px; gap: 6px; max-width: 420px; }
+  body.compact section { background: rgba(23, 21, 31, .82); padding: 8px 10px; border-radius: 8px; }
+  body.compact h2 { display: none; }
+  body.compact .totals { gap: 5px; grid-template-columns: repeat(4, 1fr); }
+  body.compact .total { padding: 5px 4px; }
+  body.compact .total b { font-size: 17px; }
+  body.compact .total small { font-size: 11px; }
+  body.compact th, body.compact td { padding: 3px 6px; }
+  body.compact #tracker { gap: 6px !important; }
+  body.compact #moves { gap: 4px; }
+  body.compact #moves .chip { padding: 2px 6px; font-size: 11.5px; border-radius: 4px; }
+  @media (max-width: 700px) { body:not(.compact) .totals { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Banjo-Kazooie Tracker <span id="who"></span></h1>
+  <button id="obs" class="hidden" title="Copies a link to the compact view, for an OBS browser source">Copy OBS link</button>
+  <span id="status">Not connected</span>
+</header>
+<main>
+  <section id="connect" class="hidden">
+    <h2>Connect</h2>
+    <form id="form">
+      <input name="server" placeholder="Server (archipelago.gg:38281)" required>
+      <input name="slot" placeholder="Slot name" required>
+      <input name="password" placeholder="Password (optional)" type="password">
+      <button>Connect</button>
+    </form>
+  </section>
+  <div id="tracker" class="hidden" style="display:grid;gap:16px">
+    <section><h2>Goal</h2><div class="chips" id="goal"></div></section>
+    <section><h2>Received</h2><div class="totals" id="totals"></div></section>
+    <section><h2>Checks by world</h2><table id="table"></table></section>
+    <section class="full-only"><h2>Note doors</h2><div class="chips" id="doors"></div></section>
+    <section><h2>Moves</h2><div class="chips" id="moves"></div></section>
+  </div>
+</main>
+<script>
+"use strict";
+const GAME = "Banjo-Kazooie";
+const WORLDS = [["SM", "Spiral Mountain"], ["GL", "Gruntilda's Lair"], ["MM", "Mumbo's Mountain"],
+  ["TTC", "Treasure Trove Cove"], ["CC", "Clanker's Cavern"], ["BGS", "Bubblegloop Swamp"],
+  ["FP", "Freezeezy Peak"], ["GV", "Gobi's Valley"], ["MMM", "Mad Monster Mansion"],
+  ["RBB", "Rusty Bucket Bay"], ["CCW", "Click Clock Wood"], ["Other", "Other"]];
+const COLUMNS = ["Jiggies", "Notes", "Jinjos", "Tokens", "Honeycombs", "All"];
+const OPEN_ORDER = ["TTC", "CC", "BGS", "FP", "GV", "MMM", "RBB", "CCW", "Final Battle"];
+const JINJO_LEVEL = { MM: 1, TTC: 2, CC: 3, BGS: 4, FP: 5, GV: 7, CCW: 8, RBB: 9, MMM: 10 };
+const ITEM = { jiggy: [0x1FBE2, 0xFF01FBE2], token: [0x1FBE3, 0xFF01FBE3], note: [0x1FBE4, 0xFF01FBE4],
+  honeycomb: [0x1FBE5], openFirst: 0x1FFE3 };
+const VANILLA_DOORS = [50, 180, 260, 350, 450, 640, 765, 810, 828, 846, 864, 882];
+const VANILLA_THRESHOLDS = [3, 8, 15, 23, 32, 42, 54, 69, 94];
+const GOAL_STATUS = 30;
+
+const state = { slotData: {}, checked: new Set(), missing: new Set(), items: [], locNames: {}, itemNames: {},
+  slot: 0, team: 0, goalDone: false };
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const compact = params.get("view") === "compact";
+if (compact) document.body.classList.add("compact");
+const SHOWN_COLUMNS = compact ? ["Jiggies", "Notes", "Jinjos", "Tokens"] : COLUMNS;
+
+function category(id) {
+  const top = Math.floor(id / 0x1000000);
+  if (top === 0 && id <= 0x64) return "Jiggies";
+  return { 1: "Notes", 2: "Honeycombs", 3: "Tokens", 6: "Jinjos" }[top] || null;
+}
+
+function worldOf(name) {
+  if (name.startsWith("GL") || name.startsWith("Level Unlock")) return "GL";
+  for (const [key] of WORLDS) if (name.startsWith(key + " ") || name.startsWith(key + ":")) return key;
+  return "Other";
+}
+
+function numberList(text, fallback) {
+  const values = String(text ?? "").split(",").map(Number);
+  return values.length === fallback.length && values.every(Number.isFinite) ? values : fallback;
+}
+
+function setStatus(text, kind) {
+  $("status").textContent = text;
+  $("status").className = kind || "";
+}
+
+function chip(text, kind) {
+  const el = document.createElement("span");
+  el.className = "chip" + (kind ? " " + kind : "");
+  el.textContent = text;
+  return el;
+}
+
+function render() {
+  const sd = state.slotData, items = state.items;
+  const count = list => items.filter(i => list.includes(i)).length;
+  const jiggies = count(ITEM.jiggy), notes = count(ITEM.note), tokens = count(ITEM.token), honeycombs = count(ITEM.honeycomb);
+  const doors = numberList(sd.note_door_costs, VANILLA_DOORS);
+  const thresholds = numberList(sd.level_unlock_thresholds, VANILLA_THRESHOLDS);
+  const thresholdMode = (sd.level_unlock_mode ?? 0) === 0;
+  const jinjosanity = !!sd.jinjosanity;
+
+  const cells = {};
+  for (const [key] of WORLDS) { cells[key] = {}; for (const c of COLUMNS) cells[key][c] = [0, 0]; }
+  for (const id of [...state.checked, ...state.missing]) {
+    const world = worldOf(state.locNames[id] || "");
+    const done = state.checked.has(id) ? 1 : 0;
+    for (const c of [category(id), "All"]) if (c) { cells[world][c][0] += done; cells[world][c][1] += 1; }
+  }
+  const open = new Set(["SM", "GL", "MM", "Other"]);
+  for (const i of items) if (i >= ITEM.openFirst && i < ITEM.openFirst + OPEN_ORDER.length) open.add(OPEN_ORDER[i - ITEM.openFirst]);
+
+  // Goal
+  const goal = $("goal"); goal.replaceChildren();
+  const rescued = Object.values(cells).reduce((n, w) => n + w.Jinjos[0], 0);
+  const need = { jiggies: sd.goal_jiggies || 0, notes: sd.goal_notes || 0, jinjos: sd.goal_jinjos || 0 };
+  if (state.goalDone) goal.append(chip("Goal complete!", "done"));
+  else {
+    if ((sd.goal_defeat_gruntilda ?? 1) || !(need.jiggies || need.notes || need.jinjos)) goal.append(chip("Defeat Gruntilda"));
+    if (need.jiggies) goal.append(chip(`Jiggies ${Math.min(jiggies, need.jiggies)}/${need.jiggies}`, jiggies >= need.jiggies && "done"));
+    if (need.notes) goal.append(chip(`Notes ${Math.min(notes, need.notes)}/${need.notes}`, notes >= need.notes && "done"));
+    if (need.jinjos) goal.append(chip(`Jinjos rescued ${Math.min(rescued, need.jinjos)}/${need.jinjos}`, rescued >= need.jinjos && "done"));
+  }
+
+  // Received totals
+  const nextDoor = doors.find(c => c > notes), nextWorld = thresholdMode ? thresholds.find(c => c > jiggies) : null;
+  const totals = [["Jiggies", jiggies, nextWorld ? `next world at ${nextWorld}` : ""],
+    ["Notes", notes, nextDoor ? `next door at ${nextDoor}` : ""],
+    [compact ? "Tokens" : "Mumbo Tokens", tokens, ""], ["Honeycombs", honeycombs, `${Math.floor(honeycombs / 6)} health up`]];
+  $("totals").replaceChildren(...totals.map(([label, n, extra]) => {
+    const el = document.createElement("div"); el.className = "total";
+    el.innerHTML = `<small></small><b></b><small></small>`;
+    el.children[0].textContent = label; el.children[1].textContent = n; el.children[2].textContent = extra;
+    return el;
+  }));
+
+  // Table
+  const table = $("table"); table.replaceChildren();
+  const head = table.insertRow();
+  for (const c of ["World", ...SHOWN_COLUMNS]) { const th = document.createElement("th"); th.textContent = c; head.append(th); }
+  for (const [key, name] of WORLDS) {
+    if (compact && (key === "Other" || key === "SM")) continue;
+    const row = table.insertRow();
+    const w = row.insertCell(); w.textContent = compact ? key : name; w.className = "world" + (open.has(key) ? " open" : "");
+    for (const c of SHOWN_COLUMNS) {
+      const [done, total] = cells[key][c];
+      const td = row.insertCell();
+      let text = total ? `${done}/${total}` : "–";
+      if (c === "Jinjos" && jinjosanity && key in JINJO_LEVEL) {
+        const level = JINJO_LEVEL[key];
+        const got = items.filter(i => (i & 0xFFFFFF00) === ((0x06000000 | (level << 8)) >>> 0)).length;
+        text = compact ? `${got}/5` : `${text} (${got}/5 received)`;
+      }
+      td.textContent = text;
+      td.className = total && done === total ? "done" : done ? "some" : "";
+    }
+  }
+
+  // Note doors and moves
+  $("doors").replaceChildren(...doors.map(c => chip(String(c), notes >= c && "done")));
+  const moves = [];
+  for (let a = 0; a < 0x13; a++) {
+    const code = 0x04000000 + a, name = state.itemNames[code];
+    if (name) moves.push(chip(name, (items.includes(code) || !(sd.randomize_moves ?? 1)) && "open"));
+  }
+  $("moves").replaceChildren(...moves);
+}
+
+function connect(server, slot, password) {
+  $("who").textContent = `— ${slot}`;
+  let address = server.trim();
+  const explicit = /^wss?:\/\//.test(address);
+  if (!explicit && !/:\d+$/.test(address)) address += ":38281";
+  const local = /^(localhost|127\.|10\.|192\.168\.|\[?::1)/.test(address);
+  const urls = explicit ? [address] : local ? [`ws://${address}`, `wss://${address}`] : [`wss://${address}`, `ws://${address}`];
+  let attempt = 0, connected = false;
+
+  const open = () => {
+    const url = urls[attempt];
+    setStatus(`Connecting to ${url}…`);
+    const ws = new WebSocket(url);
+    const send = msgs => ws.send(JSON.stringify(msgs));
+    const goalKey = () => `_read_client_status_${state.team}_${state.slot}`;
+
+    ws.onmessage = event => {
+      for (const msg of JSON.parse(event.data)) {
+        switch (msg.cmd) {
+          case "RoomInfo":
+            send([{ cmd: "GetDataPackage", games: [GAME] }]);
+            break;
+          case "DataPackage": {
+            const data = msg.data.games[GAME];
+            for (const [name, id] of Object.entries(data.location_name_to_id)) state.locNames[id] = name;
+            for (const [name, id] of Object.entries(data.item_name_to_id)) state.itemNames[id] = name;
+            send([{ cmd: "Connect", game: GAME, name: slot, password: password || "", uuid: crypto.randomUUID?.() || String(Date.now()),
+              version: { major: 0, minor: 6, build: 1, class: "Version" }, items_handling: 7, tags: ["AP", "Tracker"], slot_data: true }]);
+            break;
+          }
+          case "Connected":
+            connected = true;
+            Object.assign(state, { slotData: msg.slot_data || {}, slot: msg.slot, team: msg.team,
+              checked: new Set(msg.checked_locations), missing: new Set(msg.missing_locations) });
+            send([{ cmd: "Get", keys: [goalKey()] }, { cmd: "SetNotify", keys: [goalKey()] }]);
+            setStatus("Connected", "ok");
+            $("obs").classList.remove("hidden");
+            $("connect").classList.add("hidden"); $("tracker").classList.remove("hidden");
+            break;
+          case "ConnectionRefused":
+            setStatus(`Refused: ${(msg.errors || []).join(", ")}`, "err");
+            break;
+          case "ReceivedItems":
+            if (msg.index === 0) state.items = [];
+            state.items.push(...msg.items.map(i => i.item));
+            break;
+          case "RoomUpdate":
+            for (const id of msg.checked_locations || []) { state.checked.add(id); state.missing.delete(id); }
+            break;
+          case "Retrieved":
+            state.goalDone = msg.keys[goalKey()] === GOAL_STATUS;
+            break;
+          case "SetReply":
+            if (msg.key === goalKey()) state.goalDone = msg.value === GOAL_STATUS;
+            break;
+        }
+      }
+      if (connected) render();
+    };
+    ws.onclose = () => {
+      if (!connected && attempt + 1 < urls.length) { attempt++; open(); return; }
+      setStatus(connected ? "Disconnected, reconnecting…" : "Could not connect", "err");
+      connected = false; attempt = 0;
+      setTimeout(open, 5000);
+    };
+  };
+  open();
+}
+
+// "Copy OBS link": the compact view of this same page, with this connection.
+$("obs").addEventListener("click", async () => {
+  const q = new URLSearchParams(location.search);
+  q.set("view", "compact");
+  const link = location.href.split("?")[0] + "?" + q.toString();
+  try { await navigator.clipboard.writeText(link); $("obs").textContent = "Copied!"; }
+  catch { prompt("Copy this link into an OBS browser source:", link); }
+  setTimeout(() => { $("obs").textContent = "Copy OBS link"; }, 2000);
+});
+
+const server = params.get("server"), slot = params.get("slot");
+if (server && slot) {
+  connect(server, slot, params.get("password") || "");
+} else {
+  $("connect").classList.remove("hidden");
+  $("form").addEventListener("submit", e => {
+    e.preventDefault();
+    const f = new FormData(e.target), q = new URLSearchParams();
+    q.set("server", f.get("server")); q.set("slot", f.get("slot"));
+    if (f.get("password")) q.set("password", f.get("password"));
+    location.search = q.toString();
+  });
+}
+</script>
+</body>
+</html>

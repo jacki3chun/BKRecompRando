@@ -104,7 +104,6 @@ s32 jiggyscore_total(void);
 void func_8028F918(s32);
 void transitionToMap(s32 map, s32 exit, s32 transition);
 Actor* marker_getActor(ActorMarker* marker);
-bool levelSpecificFlags_get(s32);
 void func_80298A64(void);
 void item_inc(s32 item);
 
