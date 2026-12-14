@@ -4,6 +4,15 @@ An [Archipelago](https://archipelago.gg) multiworld mod for [Banjo-Kazooie: Reco
 
 **Status: release candidate.** Requires Banjo-Kazooie: Recompiled 1.0.1 or later (1.0.0 never runs mod UI callbacks); tested on 1.0.2 for Windows.
 
+## AI disclosure
+
+This mod is made with generative AI. Most of its code and documentation was written by Claude, an AI model made by Anthropic, under the maintainer's direction, and is tested by playing it. The same applies to our changes in the companion forks: the apworld ([jacki3chun/Archipelago-BK](https://github.com/jacki3chun/Archipelago-BK/tree/gigarewrite)), the glue library ([jacki3chun/RecompRandoGlue](https://github.com/jacki3chun/RecompRandoGlue/tree/bk-randomizer)) and APCpp ([jacki3chun/APCpp](https://github.com/jacki3chun/APCpp/tree/scout-slot-locations)). Commits written with AI carry a `Co-Authored-By: Claude` line.
+
+This is an independent project. It is not affiliated with or endorsed by the Banjo: Recompiled, N64 Recompiled or RecompRando teams. Several of those projects don't accept AI-generated contributions (see the `CONTRIBUTING.md` of [Banjo: Recompiled](https://github.com/BanjoRecomp/BanjoRecomp/blob/main/CONTRIBUTING.md) and [MMRecompRando](https://github.com/RecompRando/MMRecompRando/blob/main/CONTRIBUTING.md)), and we respect that:
+
+- We don't intend to merge any of our code into the original projects, and we won't open pull requests to them.
+- Please don't report problems with this mod to those teams. Open an issue [here](https://github.com/jacki3chun/BKRecompRando/issues) instead.
+
 ## Setup guide
 
 See [SETUP.md](SETUP.md): installing the port and the mod, making your options file, generating and connecting.
