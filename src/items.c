@@ -24,6 +24,10 @@ void rando_suppress_next_gain(enum item_e item) {
     s32 i;
     s32 count = item_getCount(item);
 
+    if (rando_in_demo_playback()) {
+        return;  // a demo's pickups aren't checks
+    }
+
     if (count > 0) {
         item_adjustByDiff(item, -1, TRUE);
     }

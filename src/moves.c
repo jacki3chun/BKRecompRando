@@ -57,7 +57,8 @@ static void advance_jump_tutorial(u32 ability) {
 // With moves not randomized, abilities stay vanilla: each molehill teaches its own move (its
 // location still holds that move, so the check is sent as usual).
 static bool ability_managed(enum ability_e ability) {
-    return rando_connected() && rando_moves_randomized() && (u32)ability < 32 && (AP_MANAGED_ABILITIES & (1u << ability));
+    // Demos replay recorded inputs that expect the base game's moves.
+    return rando_connected() && !rando_in_demo_playback() && rando_moves_randomized() && (u32)ability < 32 && (AP_MANAGED_ABILITIES & (1u << ability));
 }
 
 RECOMP_PATCH int ability_hasLearned(enum ability_e ability) {

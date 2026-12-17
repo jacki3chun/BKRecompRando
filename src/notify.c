@@ -290,7 +290,7 @@ void notify_item_received(u32 index) {
 
 // Sends a check once: announces what it held if it wasn't already checked.
 void rando_check(u32 location) {
-    if (!rando_connected() || !rando_location_exists(location) || rando_location_is_checked(location)) {
+    if (!rando_connected() || rando_in_demo_playback() || !rando_location_exists(location) || rando_location_is_checked(location)) {
         return;
     }
     rando_send_location(location);

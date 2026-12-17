@@ -161,6 +161,23 @@ bool rando_connected(void) {
     return conn_state == CONN_CONNECTED;
 }
 
+// Title-screen demos and other recorded playback replay stored inputs (bk-decomp
+// pfsManager_update); the port uses the same list (BanjoRecomp recomp_in_demo_playback_game_mode).
+// Nothing in them is the player's: no checks, and the base game's moves so the recording plays right.
+bool rando_in_demo_playback(void) {
+    switch (getGameMode()) {
+        case GAME_MODE_2_UNKNOWN:
+        case GAME_MODE_6_FILE_PLAYBACK:
+        case GAME_MODE_7_ATTRACT_DEMO:
+        case GAME_MODE_8_BOTTLES_BONUS:
+        case GAME_MODE_9_BANJO_AND_KAZOOIE:
+        case GAME_MODE_A_SNS_PICTURE:
+            return TRUE;
+        default:
+            return FALSE;
+    }
+}
+
 // True while a save file is loaded and the player is in normal play
 // (not the title, intro cutscenes, file select or attract demo).
 bool rando_in_gameplay(void) {
@@ -246,8 +263,10 @@ RECOMP_HOOK("gameFile_clear") void on_game_file_erased(s32 game) {
 
 // mainLoop runs once per frame, so hooking it gives the mod a per-frame update.
 RECOMP_HOOK("mainLoop") void rando_on_frame(void) {
-    update_connection();
+    // Popups first: showing a UI context pulls it to the front, and the popups' layer covers the
+    // whole screen. Shown after the connect menu, it sat on top and took every click meant for it.
     notify_update();
+    update_connection();
     rando_suppress_update();
 
     // Back at file select another file (or a new game on the same slot) may be started next.

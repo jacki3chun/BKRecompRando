@@ -95,6 +95,7 @@ ConnectMenuRequest connect_menu_take_request(const char** server, const char** s
 // ---- Shared mod state ----
 bool rando_connected(void);
 bool rando_in_gameplay(void);
+bool rando_in_demo_playback(void);
 bool rando_connection_busy(void);
 void rando_connect(const char* server, const char* slot, const char* password);
 void rando_play_offline(void);
